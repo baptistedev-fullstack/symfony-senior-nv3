@@ -95,6 +95,7 @@ Une annulation suit le même chemin, plus court : la commande est annulée et an
 
 | Mot | Sens ici | Fiche |
 |---|---|---|
+| Domaine | Les règles du métier, écrites en objets PHP sans framework, dans `Domain/` | [1](01-parler-comme-le-metier.md) |
 | Contexte | Une partie de l'application, avec ses mots, ses règles et ses tables | [2](02-les-contextes.md) |
 | Contrat | Ce qu'un contexte publie pour les autres | [2](02-les-contextes.md#le-contrat-une-porte-étroite) |
 | Objet valeur | Une valeur qui porte ses règles et ne change pas, comme un montant | [3](03-les-objets-valeur.md) |

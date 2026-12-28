@@ -56,7 +56,7 @@ Deux situations se ressemblent, et le code les distingue :
 | Situation | Exemple | Ce que voit la personne |
 |---|---|---|
 | **Un refus** : la demande est comprise, la règle dit non | Annuler après 24 heures | Une phrase claire |
-| **Une anomalie** : cela n'aurait pas dû arriver | Le stock confirme une commande qu'il a refusée | Rien. Le message est mis de côté, pour être examiné |
+| **Une anomalie** : cela n'aurait pas dû arriver | Le stock confirme une commande qu'il a refusée | Pas d'explication. Dans le worker, le message est mis de côté pour être examiné, et la commande garde son état. Sur une page, par exemple si la commande lue est abîmée, une page d'erreur 500 sans détail |
 
 [ContradictoryAnswer](../../src/Ordering/Domain/ContradictoryAnswer.php) et [CorruptedOrder](../../src/Ordering/Domain/CorruptedOrder.php) sont des anomalies. Elles n'héritent pas de `Refusal` : les transformer en phrase polie cacherait un défaut.
 

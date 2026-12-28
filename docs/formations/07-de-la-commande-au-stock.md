@@ -115,7 +115,7 @@ Un arrêt normal, avec `docker compose stop`, laisse au worker le temps de finir
 | `redeliver_timeout` | 60 s | Un message pris depuis plus longtemps est considéré comme abandonné |
 | `get_notify_timeout` | 10 s | Un worker inactif regarde la file au moins aussi souvent |
 
-La reprise prend donc de 60 à 70 secondes. Avec un worker tué par `SIGKILL` et un second en marche, elle a pris 63 secondes sur un Mac. [verifier-pannes.sh](../../tests/verifier-pannes.sh) refait la mesure et vérifie que le stock n'est retiré qu'une fois.
+La reprise prend donc de 60 à 70 secondes. Avec un worker tué par `SIGKILL` et un second démarré ensuite, elle a pris 63 secondes sur un Mac. [verifier-pannes.sh](../../tests/verifier-pannes.sh) refait la mesure et vérifie que le stock n'est retiré qu'une fois.
 
 **L'envers** : un traitement qui durerait plus de 60 secondes serait commencé une seconde fois par un autre worker. Ici, une réservation prend bien moins de temps.
 

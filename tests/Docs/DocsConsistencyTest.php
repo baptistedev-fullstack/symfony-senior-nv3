@@ -163,6 +163,8 @@ final class DocsConsistencyTest extends KernelTestCase
             '/\b\d+ (?:tests?|assertions?)\b/iu' => 'un nombre de tests, vite périmé',
             '/\x{2014}/u' => 'un tiret long',
             '/[\w.+-]+@[\w-]+\.\w+/' => 'une adresse e-mail',
+            // Une commande à copier ne doit pas échouer une fois ce jour passé.
+            '/--until=\d+/' => 'une date qui passera',
             // Senior-Nv4 n'existe pas encore : son nom, sans lien.
             '~github\.com/[\w-]+/symfony-senior-nv4~' => 'un lien mort',
         ];

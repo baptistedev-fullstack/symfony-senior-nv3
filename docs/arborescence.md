@@ -207,7 +207,7 @@ Ce que chaque couche a le droit d'utiliser, dans [deptrac.yaml](../deptrac.yaml)
 
 ## `src/Platform/` et le reste
 
-La technique commune : aucun contexte n'y est connu.
+La technique commune : aucune classe d'un contexte n'y est utilisée.
 
 | Fichier | Rôle |
 |---|---|
@@ -260,7 +260,7 @@ La technique commune : aucun contexte n'y est connu.
 | [packages/csrf.yaml](../config/packages/csrf.yaml) | La protection des formulaires, sans session |
 | [packages/routing.yaml](../config/packages/routing.yaml) | L'adresse publique du site |
 | [packages/monolog.yaml](../config/packages/monolog.yaml) | Les journaux |
-| [packages/cache.yaml](../config/packages/cache.yaml) | Le cache, avec ses valeurs par défaut |
+| [packages/cache.yaml](../config/packages/cache.yaml) | Le cache, avec ses valeurs par défaut. En production, [doctrine.yaml](../config/packages/doctrine.yaml) ajoute deux réserves |
 | [packages/translation.yaml](../config/packages/translation.yaml) | Le français par défaut |
 | [packages/twig.yaml](../config/packages/twig.yaml) | Les gabarits |
 | [packages/validator.yaml](../config/packages/validator.yaml) | Le validateur, avec ses valeurs par défaut |

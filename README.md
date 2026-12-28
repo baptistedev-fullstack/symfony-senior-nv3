@@ -107,9 +107,11 @@ Il n'y a pas d'écran d'administration. Trois commandes changent un prix, ajoute
 
 ```bash
 docker compose exec app php bin/console app:catalog:price THEIERE 32.50
-docker compose exec app php bin/console app:promotion:add ETE 15 --minimum=50 --until=2027-06-30
+docker compose exec app php bin/console app:promotion:add ETE 15 --minimum=50
 docker compose exec app php bin/console app:stock:receive INFUSEUR 20
 ```
+
+Le code `ETE` retire 15 % à partir de 50 € d'achat. Il est valable un an, ou jusqu'au jour donné par `--until=AAAA-MM-JJ`.
 
 ### Arrêter
 

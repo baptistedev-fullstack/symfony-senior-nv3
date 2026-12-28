@@ -41,7 +41,7 @@ Quatre contextes : `Catalog`, `Cart`, `Ordering`, `Stock`. Chacun a les mêmes d
 
 ## Le domaine
 
-- Un agrégat a un constructeur privé, une fabrique nommée comme le métier, et `restore()` pour être relu. `restore()` revérifie les invariants.
+- Un agrégat a un constructeur privé et une ou plusieurs fabriques nommées comme le métier. Il se relit par `restore()`, ou par sa fabrique s'il n'a pas d'autre état (`ThreeForTwo::on()`). La relecture revérifie les invariants.
 - Aucun `set…`. Une méthode porte le nom d'un geste du métier.
 - Une transaction modifie un seul agrégat. L'exception assumée est la réservation du stock ([fiche 4](docs/formations/04-les-agregats.md#la-règle-et-son-exception)).
 - Un mot nouveau du métier s'ajoute à [docs/glossaire.md](docs/glossaire.md).

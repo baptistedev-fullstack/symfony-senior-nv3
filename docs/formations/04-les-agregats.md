@@ -70,7 +70,7 @@ Un agrégat en désigne un autre par son **identifiant**, sans le contenir. `Ord
 
 ## La règle, et son exception
 
-La règle habituelle est : **une transaction modifie un seul agrégat**. Commander enregistre une `Order`, et rien d'autre. Changer un panier ne touche que ce `Cart`.
+La règle habituelle est : **une transaction modifie un seul agrégat**. Commander enregistre une `Order`, et aucun autre agrégat. Changer un panier ne touche que ce `Cart`.
 
 La réservation du stock ne suit pas cette règle. Dans une même transaction, [ReserveStock](../../src/Stock/Application/ReserveStock.php) modifie **plusieurs** `StockItem` et crée une `Reservation` :
 
@@ -90,9 +90,9 @@ Le prix de l'exception est réel : plusieurs lignes verrouillées ensemble, donc
 
 ## Relire sans croire la base
 
-Un agrégat a deux portes d'entrée. Une fabrique au nom du métier crée un objet neuf : `Order::place()`. `restore()` relit un objet enregistré.
+Un agrégat se crée par une fabrique au nom du métier, comme `Order::place()`, et se relit par `restore()`. `Reservation` a deux fabriques, une par réponse : `accepted()` et `refused()`. `ThreeForTwo` n'en a qu'une, `on()`, qui sert aussi à relire : l'offre n'a pas d'autre état que sa liste de produits.
 
-`restore()` **revérifie les invariants**. Ce sont les mêmes contrôles qu'à la création. Seule une règle qui dépend du jour, comme « le dernier jour d'un code n'est pas passé », ne vaut qu'à la création : sinon, un vieux code deviendrait illisible. Si une ligne a été changée à la main en SQL et que le total ne correspond plus, la relecture échoue au lieu d'afficher un montant faux. [CorruptedRowsTest](../../tests/Persistence/CorruptedRowsTest.php) abîme de vraies lignes et le vérifie. PostgreSQL ajoute sa propre barrière, avec des contraintes `CHECK` ([base-de-donnees.md](../base-de-donnees.md#les-contraintes)).
+La relecture **revérifie les invariants**. Tous les contrôles de la création sont refaits. Seule une règle qui dépend du jour, comme « le dernier jour d'un code n'est pas passé », ne vaut qu'à la création : sinon, un vieux code deviendrait illisible. Si une ligne a été changée à la main en SQL et que le total ne correspond plus, la relecture échoue au lieu d'afficher un montant faux. [CorruptedRowsTest](../../tests/Persistence/CorruptedRowsTest.php) abîme de vraies lignes et le vérifie. PostgreSQL ajoute sa propre barrière, avec des contraintes `CHECK` ([base-de-donnees.md](../base-de-donnees.md#les-contraintes)).
 
 ## Et Doctrine ?
 

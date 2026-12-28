@@ -47,7 +47,7 @@ Les actions de la CI sont épinglées de la même façon, par l'empreinte de leu
 | `CollectionDenormalizer` remplit une collection Doctrine depuis des données simples | DoctrineBridge 8.2 | **Pas utilisé** : [fiche 9](formations/09-defendre-ce-choix.md#les-collections-doctrine-dénormalisées) |
 | L'option `messages` : un bus n'accepte que les classes de sa liste | Messenger 8.2 | [messenger.yaml](../config/packages/messenger.yaml), [fiche 6](formations/06-les-evenements.md#le-bus-naccepte-que-ces-quatre-classes) |
 | Messenger se règle à sa propre racine, `messenger:` | Messenger 8.2 | [messenger.yaml](../config/packages/messenger.yaml) |
-| De même pour le cache, `cache:` | Cache 8.2 | [cache.yaml](../config/packages/cache.yaml), gardé avec ses valeurs par défaut |
+| De même pour le cache, `cache:` | Cache 8.2 | [doctrine.yaml](../config/packages/doctrine.yaml) ajoute ainsi deux réserves de cache en production. [cache.yaml](../config/packages/cache.yaml) garde ses valeurs par défaut |
 | De même pour les routes, `router:` | Routing 8.2 | [routing.yaml](../config/packages/routing.yaml) |
 | `auto_discover_entities` trouve les entités à leurs attributs | DoctrineBundle 3.4, avec Symfony 8.2 et ORM 3.6 | [doctrine.yaml](../config/packages/doctrine.yaml) |
 
@@ -83,7 +83,7 @@ Les actions de la CI sont épinglées de la même façon, par l'empreinte de leu
 | `symfony/validator` | v8.2.2 | La contrainte `Range`, à l'ajout d'un code |
 | `symfony/yaml` | v8.2.2 | La lecture de la configuration |
 | `twig/extra-bundle` | v3.32.0 | Branche les extensions de Twig |
-| `twig/intl-extra` | v3.32.0 | Les dates et les montants en français |
+| `twig/intl-extra` | v3.32.0 | Les dates en français (`format_datetime`) |
 
 ## Paquets de développement (`require-dev`)
 

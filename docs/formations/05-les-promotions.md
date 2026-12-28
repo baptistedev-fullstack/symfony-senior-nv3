@@ -10,7 +10,7 @@ Quand une règle dépend de plusieurs objets, le DDD lui donne une classe à ell
 
 Ne le confondez pas avec un service de Symfony. C'est une classe PHP ordinaire, créée avec `new` par le cas d'usage [ViewCart](../../src/Cart/Application/ViewCart.php).
 
-**Le piège** : tout mettre dans des services, et garder des objets vides. Chaque règle reste donc chez son propriétaire quand il existe. `ThreeForTwo` calcule sa propre remise, `PromoCode` sait s'il est périmé. `Pricing` ne fait que comparer et choisir.
+**Le piège** : tout mettre dans des services, et garder des objets vides. Chaque règle reste donc chez son propriétaire quand il existe. `ThreeForTwo` calcule sa propre remise, `PromoCode` sait s'il est périmé. `Pricing` additionne les lignes, vérifie le minimum du code, puis compare les remises et garde la meilleure.
 
 ## « 3 pour 2 »
 
