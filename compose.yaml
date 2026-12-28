@@ -15,9 +15,26 @@ services:
   app:
     <<: *dev
 
+  # Réserve le stock et répond aux commandes : docker compose up -d worker, une fois les migrations jouées.
+  # Il garde le code qu'il a chargé : docker compose restart worker après un changement.
+  worker:
+    <<: *dev
+    command: ["php", "bin/console", "messenger:consume", "async", "-vv"]
+    restart: unless-stopped
+    # À la place du contrôle de l'image, qui interroge le serveur web.
+    healthcheck:
+      test: ["CMD", "php", "bin/console", "messenger:stats", "async"]
+      interval: 30s
+      timeout: 10s
+      start_period: 20s
+      start_interval: 1s
+      retries: 3
+
   database:
     # postgres:16-alpine
     image: postgres@sha256:20edbde7749f822887a1a022ad526fde0a47d6b2be9a8364433605cf65099416
+    # Comme en production : aucune référence de commande dans le journal, même sur une erreur.
+    command: ["postgres", "-c", "log_min_error_statement=panic", "-c", "log_error_verbosity=terse"]
     environment:
       POSTGRES_DB: app
       POSTGRES_USER: app

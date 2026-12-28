@@ -177,6 +177,29 @@ final class OrderPageTest extends ShopWebTestCase
     }
 
     /**
+     * Envoyer de nouveau l'identifiant d'un panier commandé mène à sa commande : il vaut donc la référence. PostgreSQL
+     * recopie la ligne refusée, avec les deux.
+     */
+    public function testARefusedRowShowsNeitherCartNorReferenceInTheLogs(): void
+    {
+        self::getContainer()->get(Connection::class)->executeStatement('ALTER TABLE ordering.purchase ADD CONSTRAINT refus_essai CHECK (total_cents < 0) NOT VALID');
+        $this->addToCart('TASSE');
+        $this->client->followRedirect();
+        $cart = (string) $this->cartCookie();
+        $this->client->disableReboot();
+        $log = self::getContainer()->get(TestHandler::class);
+        $log->clear();
+
+        $this->sendOrder();
+        self::assertResponseStatusCodeSame(500);
+
+        $written = implode("\n", array_map(static fn ($record): string => $record->message.' '.json_encode($record->context, \JSON_PARTIAL_OUTPUT_ON_ERROR), $log->getRecords()));
+        self::assertStringContainsString('Failing row contains', $written);
+        self::assertStringNotContainsString($cart, $written);
+        self::assertDoesNotMatchRegularExpression('/C-[0-9A-Z]{16}/', $written);
+    }
+
+    /**
      * @return iterable<string, array{string}>
      */
     public static function unknownOrders(): iterable

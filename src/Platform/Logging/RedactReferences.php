@@ -8,8 +8,9 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 /**
- * La référence d'une commande donne accès à la commande : elle ne va dans aucun journal. Symfony y écrit pourtant
- * l'adresse demandée, et PostgreSQL recopie dans ses erreurs la valeur refusée.
+ * La référence d'une commande donne accès à la commande : elle ne va dans aucun journal. L'identifiant du panier non
+ * plus : l'envoyer de nouveau mène à la commande. Symfony écrit pourtant l'adresse demandée, et PostgreSQL recopie dans
+ * ses erreurs la ligne refusée.
  */
 #[AsMonologProcessor]
 final readonly class RedactReferences
@@ -54,7 +55,14 @@ final readonly class RedactReferences
     {
         // Le routeur décode l'adresse : « C%2D… » ouvre la commande comme « C-… ». On masque donc le texte décodé, et
         // tout ce qui suit « commande/ », quelle qu'en soit l'écriture.
-        $masked = (string) preg_replace(['/C-[0-9A-Z]{16}/i', '#(commande/)[^/\s"\'?\#]+#i'], ['C-…', '$1…'], rawurldecode($text), -1, $count);
+        // Seuls les paniers ont un UUID v4 : l'identifiant interne d'une commande, un v7, reste lisible.
+        $masked = (string) preg_replace(
+            ['/C-[0-9A-Z]{16}/i', '#(commande/)[^/\s"\'?\#]+#i', '/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}/i'],
+            ['C-…', '$1…', '(panier)'],
+            rawurldecode($text),
+            -1,
+            $count,
+        );
 
         return 0 === $count ? $text : $masked;
     }
