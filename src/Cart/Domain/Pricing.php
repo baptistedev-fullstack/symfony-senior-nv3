@@ -48,6 +48,7 @@ final class Pricing
             $cart->code(),
             $status,
             0 === $codeGain->cents ? null : $codeGain,
+            $code?->minimum,
         );
     }
 }

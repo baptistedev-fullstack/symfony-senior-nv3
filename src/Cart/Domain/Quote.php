@@ -17,6 +17,7 @@ final readonly class Quote
      * @param list<QuoteLine> $lines
      * @param ?string         $code         le code gardé par le panier, même sans effet
      * @param ?Money          $codeDiscount ce que le code ferait gagner, retenu ou non
+     * @param ?Money          $codeMinimum  le total à atteindre pour le code gardé
      */
     public function __construct(
         public int $cartVersion,
@@ -25,6 +26,7 @@ final readonly class Quote
         public ?string $code,
         public CodeStatus $codeStatus,
         public ?Money $codeDiscount,
+        public ?Money $codeMinimum = null,
     ) {
         $subtotal = Money::ofCents(0);
         foreach ($lines as $line) {

@@ -1,0 +1,13 @@
+{# Les lignes figées d'une commande, ou celles qu'on s'apprête à commander. #}
+<ul class="list">
+    {% for line in lines %}
+        <li>
+            <h2>{{ line.name }}</h2>
+            <p class="sum"><span>{{ line.quantity }} × {{ line.unitPrice.cents|euros }}</span> <span>{{ line.total.cents|euros }}</span></p>
+        </li>
+    {% endfor %}
+</ul>
+{% if discount %}
+    <p class="sum"><span>{{ discount.label }}</span> <span>-{{ discount.amount.cents|euros }}</span></p>
+{% endif %}
+<p class="sum total"><span>Total</span> <span>{{ total.cents|euros }}</span></p>

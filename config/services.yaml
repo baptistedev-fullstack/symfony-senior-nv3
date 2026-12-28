@@ -31,5 +31,7 @@ services:
 
 when@test:
     services:
-        # Tant qu'aucune page n'utilise les ports, Symfony les retirerait : les tests les demandent ici.
+        # Les ports et les cas d'usage tels que l'application les branche, pour les tests.
         App\Tests\Support\Ports: { autowire: true, public: true }
+        # Les tests lisent ici tout ce qui part au journal.
+        Monolog\Handler\TestHandler: { public: true }

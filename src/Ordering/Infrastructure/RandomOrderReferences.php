@@ -16,6 +16,9 @@ final readonly class RandomOrderReferences implements OrderReferences
     private const ALPHABET = '23456789ABCDEFGHJKMNPQRSTVWXYZ';
     private const LENGTH = 16;
 
+    /** La forme d'une référence : toute autre adresse est introuvable sans interroger la base. */
+    public const PATTERN = 'C-['.self::ALPHABET.']{'.self::LENGTH.'}';
+
     public function id(): string
     {
         return Uuid::v7()->toRfc4122();

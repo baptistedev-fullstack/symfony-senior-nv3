@@ -159,6 +159,12 @@ final class PricingTest extends TestCase
         self::assertSame(1, (new Discount(DiscountKind::Code, Money::ofCents(1)))->amount->cents);
     }
 
+    public function testAQuoteSaysTheMinimumOfItsCode(): void
+    {
+        self::assertEquals(Money::ofCents(5000), $this->quote(['TASSE' => 1], $this->code('10'))->codeMinimum);
+        self::assertNull($this->quote(['TASSE' => 1], null)->codeMinimum);
+    }
+
     public function testADiscountNeverExceedsTheSubtotal(): void
     {
         $this->expectException(\InvalidArgumentException::class);

@@ -1,5 +1,5 @@
 # yaml-language-server: $schema=../schema.json
-# Enable stateless CSRF protection for forms
+# CSRF sans session ni JavaScript : Symfony compare l'en-tête Origin ou Referer à l'adresse du site.
 framework:
     form:
         csrf_protection:

@@ -1,0 +1,78 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Panier{% endblock %}
+
+{% block body %}
+    <h1>Panier</h1>
+
+    {% set lines = quote ? quote.lines : [] %}
+    {# Le message se place près du champ à corriger quand ce champ est sur la page, sinon en tête. #}
+    {% set fields = lines is empty ? [] : lines|map(line => 'quantity-' ~ line.ref)|merge(['code']) %}
+    {% set message %}<p class="error" id="error" role="alert">{{ error }}</p>{% endset %}
+    {% set invalid %} aria-invalid="true" aria-describedby="error"{% endset %}
+
+    {% if error and field not in fields %}{{ message }}{% endif %}
+
+    {% if lines is empty %}
+        <p>Votre panier est vide.</p>
+        <p><a href="{{ path('app_products') }}">Voir les produits</a></p>
+    {% else %}
+        <ul class="list">
+            {% for line in lines %}
+                <li>
+                    <h2>{{ line.name }}</h2>
+                    <p class="sum"><span>{{ line.quantity }} × {{ line.unitPrice.cents|euros }}</span> <span>{{ line.total.cents|euros }}</span></p>
+                    {% if error and field == 'quantity-' ~ line.ref %}{{ message }}{% endif %}
+                    <form method="post" action="{{ path('app_cart_change') }}" id="change-{{ line.ref }}" class="row">
+                        <input type="hidden" name="_token" value="{{ csrf_token('submit') }}">
+                        <input type="hidden" name="ref" value="{{ line.ref }}">
+                        <label for="quantity-{{ line.ref }}">Quantité<span class="hidden"> : {{ line.name }}</span></label>
+                        <input type="number" name="quantity" id="quantity-{{ line.ref }}" value="{{ line.quantity }}" min="1" max="10" inputmode="numeric" required{% if error and field == 'quantity-' ~ line.ref %}{{ invalid }}{% endif %}>
+                        <button type="submit">Modifier<span class="hidden"> : {{ line.name }}</span></button>
+                    </form>
+                    <form method="post" action="{{ path('app_cart_remove') }}" id="remove-{{ line.ref }}">
+                        <input type="hidden" name="_token" value="{{ csrf_token('submit') }}">
+                        <input type="hidden" name="ref" value="{{ line.ref }}">
+                        <button type="submit" class="secondary">Retirer<span class="hidden"> : {{ line.name }}</span></button>
+                    </form>
+                </li>
+            {% endfor %}
+        </ul>
+
+        {% if quote.discount %}
+            <p class="sum"><span>{{ quote.discount.kind.name == 'Code' ? 'Code de réduction ' ~ quote.code : 'Offre « 3 pour 2 »' }}</span> <span>-{{ quote.discount.amount.cents|euros }}</span></p>
+        {% endif %}
+        <p class="sum total"><span>Total</span> <span>{{ quote.total.cents|euros }}</span></p>
+
+        {% if quote.codeStatus.name == 'Beaten' %}
+            {# À égalité, c'est aussi l'offre qui s'applique. #}
+            <p>Le code {{ quote.code }} ferait gagner {{ quote.codeDiscount.cents|euros }} : l'offre « 3 pour 2 » est {{ quote.codeDiscount.cents < quote.discount.amount.cents ? 'plus' : 'aussi' }} avantageuse.</p>
+        {% elseif quote.codeStatus.name == 'BelowMinimum' %}
+            <p>Le code {{ quote.code }} demande au moins {{ quote.codeMinimum.cents|euros }} avant remise.</p>
+        {% elseif quote.codeStatus.name == 'Expired' %}
+            <p>Le code {{ quote.code }} a expiré : il reste sur le panier, sans effet.</p>
+        {% endif %}
+
+        {% if error and field == 'code' %}{{ message }}{% endif %}
+        <form method="post" action="{{ path('app_cart_code') }}" class="row">
+            <input type="hidden" name="_token" value="{{ csrf_token('submit') }}">
+            <label for="code">Code de réduction</label>
+            <input type="text" name="code" id="code" value="{{ typedCode }}" autocomplete="off" required{% if error and field == 'code' %}{{ invalid }}{% endif %}>
+            <button type="submit" class="secondary">Utiliser ce code</button>
+        </form>
+        {% if quote.code %}
+            <form method="post" action="{{ path('app_cart_code_drop') }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('submit') }}">
+                <button type="submit" class="secondary">Retirer le code</button>
+            </form>
+        {% endif %}
+
+        <form method="post" action="{{ path('app_order_place') }}">
+            <input type="hidden" name="_token" value="{{ csrf_token('submit') }}">
+            <input type="hidden" name="cart" value="{{ cartId }}">
+            <input type="hidden" name="version" value="{{ quote.cartVersion }}">
+            <input type="hidden" name="total" value="{{ quote.total.cents }}">
+            <button type="submit">Commander</button>
+        </form>
+    {% endif %}
+{% endblock %}

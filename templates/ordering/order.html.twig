@@ -1,0 +1,37 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Votre commande{% endblock %}
+
+{% block body %}
+    <h1>Commande <span class="reference">{{ order.reference }}</span></h1>
+
+    {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+
+    {# Un signe et des mots : l'état ne se lit pas qu'à la couleur. #}
+    {% set status = order.status.value %}
+    <p class="status {{ status }}">
+        {% if status == 'pending' %}
+            <span aria-hidden="true">⟳</span> en attente de confirmation. Rechargez la page.
+        {% elseif status == 'confirmed' %}
+            <span aria-hidden="true">✓</span> confirmée
+        {% elseif status == 'cancelled' %}
+            <span aria-hidden="true">⊘</span> annulée
+        {% else %}
+            {% set names = {} %}
+            {% for line in order.lines %}{% set names = names|merge({(line.ref): line.name}) %}{% endfor %}
+            <span aria-hidden="true">✗</span> refusée : {% for shortage in order.shortages %}il reste {{ shortage.available }} « {{ names[shortage.ref] }} », vous en demandiez {{ shortage.wanted }}{% if not loop.last %} ; {% endif %}{% endfor %}
+        {% endif %}
+    </p>
+    <p>Passée le {{ order.placedAt|format_datetime('long', 'short', timezone='Europe/Paris') }}. Gardez l'adresse de cette page pour la retrouver.</p>
+
+    {{ include('ordering/_content.html.twig', {lines: order.lines, discount: order.discount, total: order.total}) }}
+
+    {% if cancellable %}
+        <form method="post" action="{{ path('app_order_cancel', {reference: order.reference}) }}">
+            <input type="hidden" name="_token" value="{{ csrf_token('submit') }}">
+            <button type="submit">Annuler<span class="hidden"> la commande</span></button>
+        </form>
+    {% elseif status == 'confirmed' %}
+        <p>L'annulation n'est plus possible : elle l'était pendant 24 heures.</p>
+    {% endif %}
+{% endblock %}
