@@ -99,7 +99,7 @@ Les règles sont dans le domaine. La base en répète quelques-unes, avec des co
 $this->addSql('ALTER TABLE stock.stock_item ADD CONSTRAINT stock_item_available CHECK (available >= 0)');
 ```
 
-Elles portent sur les montants et les quantités. Une référence vide, ou un manque qui ne correspond à aucun article de la commande, n'est arrêté qu'à la relecture, par `restore()` ([fiche 4](formations/04-les-agregats.md#relire-sans-croire-la-base)).
+Elles portent surtout sur les montants et les quantités, et aussi sur la version du panier, le pourcentage d'un code, le libellé d'une remise et l'offre, qui est unique. Une référence vide, ou un manque qui ne correspond à aucun article de la commande, n'est arrêté qu'à la relecture, par `restore()` ([fiche 4](formations/04-les-agregats.md#relire-sans-croire-la-base)).
 
 Pour voir agir celle du stock, dans le [terminal de production](formations/index.md#deux-terminaux) :
 

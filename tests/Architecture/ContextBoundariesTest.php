@@ -68,18 +68,23 @@ final class ContextBoundariesTest extends TestCase
     public function testATemplateUsesNoTemplateOfAnotherContext(): void
     {
         $faults = [];
-        $read = 0;
-        foreach (self::CONTEXTS as $context) {
-            foreach ((array) glob(self::TEMPLATES.'/'.strtolower($context).'/*.twig') as $file) {
-                ++$read;
-                foreach (self::namesInTemplate($context, (string) file_get_contents((string) $file)) as $name) {
-                    $faults[] = basename((string) $file)." : $name";
-                }
+        $read = [];
+        /** @var \SplFileInfo $file */
+        foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(self::TEMPLATES, \FilesystemIterator::SKIP_DOTS)) as $file) {
+            $folder = explode('/', substr($file->getPathname(), \strlen(self::TEMPLATES) + 1))[0];
+            // La page de base et les pages d'erreur servent tous les contextes.
+            if ('twig' !== $file->getExtension() || \in_array($folder, ['base.html.twig', 'bundles'], true)) {
+                continue;
+            }
+            $read[$folder] = true;
+            foreach (self::namesInTemplate(ucfirst($folder), (string) file_get_contents($file->getPathname())) as $name) {
+                $faults[] = $file->getBasename()." : $name";
             }
         }
 
         self::assertSame([], $faults);
-        self::assertGreaterThan(0, $read);
+        // Un dossier renommé ou ajouté doit être relié à son contexte ici. Le Stock n'a pas de page.
+        self::assertEqualsCanonicalizing(['cart', 'catalog', 'ordering'], array_keys($read));
     }
 
     /** @return iterable<string, array{string, bool}> du code de la Commande, et s'il sort de son contexte */

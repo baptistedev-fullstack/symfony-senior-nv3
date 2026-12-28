@@ -39,7 +39,7 @@ Il y a deux façons de se parler :
 - **La lecture directe** (trait plein). Le Panier a besoin du prix tout de suite, pour l'afficher. Il le demande et attend la réponse.
 - **L'événement** (pointillés). La Commande annonce « j'ai été passée » et n'attend pas. Le Stock répond plus tard, par un autre événement. S'il est arrêté, on peut quand même commander ([fiche 7](07-de-la-commande-au-stock.md)).
 
-Ce qui n'est **pas** sur la carte compte autant. Le Panier ne connaît pas le Stock : c'est pourquoi il n'annonce pas une rupture. Le Catalogue ne lit rien chez personne : il ne connaît qu'une adresse, celle du bouton « Ajouter au panier ».
+Ce qui n'est **pas** sur la carte compte autant. Le Panier ne connaît pas le Stock : c'est pourquoi il n'annonce pas une rupture. Le Catalogue ne lit rien chez personne : il connaît seulement l'adresse et les champs du formulaire « Ajouter au panier ».
 
 ## Le contrat, une porte étroite
 
@@ -103,7 +103,7 @@ La base suit la même frontière : un schéma PostgreSQL par contexte, sans clé
 
 **Ce qu'aucun des deux ne voit** : un nom fabriqué pendant l'exécution, comme `'cart.'.$table`, ou une table écrite sans son schéma après un changement de `search_path`, le réglage de PostgreSQL qui dit où chercher. Là, il reste la relecture.
 
-**Ce qui est permis** : un lien ou un formulaire vers la page d'un autre contexte. La page des produits envoie son formulaire au Panier, et la page du panier envoie le sien à la Commande. Ces pages ne connaissent que le nom d'une route, c'est-à-dire une adresse.
+**Ce qui est permis** : un lien ou un formulaire vers la page d'un autre contexte. La page des produits envoie son formulaire au Panier, et la page du panier envoie le sien à la Commande. Ces pages connaissent le nom d'une route, c'est-à-dire une adresse, et les champs qu'elle attend, comme `ref` et `quantity`.
 
 ## À essayer
 
