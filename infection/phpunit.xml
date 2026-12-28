@@ -19,6 +19,12 @@
             <directory>../tests/Stock/Domain</directory>
             <directory>../tests/Isolation</directory>
         </testsuite>
+        <testsuite name="application">
+            <directory>../tests/Catalog/Application</directory>
+            <directory>../tests/Cart/Application</directory>
+            <directory>../tests/Ordering/Application</directory>
+            <directory>../tests/Stock/Application</directory>
+        </testsuite>
     </testsuites>
 
     <source>
@@ -28,6 +34,10 @@
             <directory>../src/Cart/Domain</directory>
             <directory>../src/Ordering/Domain</directory>
             <directory>../src/Stock/Domain</directory>
+            <directory>../src/Catalog/Application</directory>
+            <directory>../src/Cart/Application</directory>
+            <directory>../src/Ordering/Application</directory>
+            <directory>../src/Stock/Application</directory>
         </include>
     </source>
 </phpunit>

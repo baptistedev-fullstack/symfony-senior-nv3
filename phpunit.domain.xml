@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<!-- Le métier testé seul : aucune extension, aucun noyau, donc ni Symfony ni Doctrine chargés. -->
+<!-- Le métier et les cas d'usage testés seuls : aucune extension, aucun noyau, donc ni Symfony ni Doctrine chargés. -->
 <phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:noNamespaceSchemaLocation="vendor/phpunit/phpunit/phpunit.xsd"
          colors="true"
@@ -26,6 +26,12 @@
             <directory>tests/Stock/Domain</directory>
             <directory>tests/Isolation</directory>
         </testsuite>
+        <testsuite name="application">
+            <directory>tests/Catalog/Application</directory>
+            <directory>tests/Cart/Application</directory>
+            <directory>tests/Ordering/Application</directory>
+            <directory>tests/Stock/Application</directory>
+        </testsuite>
     </testsuites>
 
     <source restrictNotices="true" restrictWarnings="true">
@@ -35,6 +41,10 @@
             <directory>src/Cart/Domain</directory>
             <directory>src/Ordering/Domain</directory>
             <directory>src/Stock/Domain</directory>
+            <directory>src/Catalog/Application</directory>
+            <directory>src/Cart/Application</directory>
+            <directory>src/Ordering/Application</directory>
+            <directory>src/Stock/Application</directory>
         </include>
     </source>
 </phpunit>
