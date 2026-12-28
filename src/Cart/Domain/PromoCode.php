@@ -44,7 +44,11 @@ final readonly class PromoCode
      */
     public static function normalize(string $typed): string
     {
-        $code = strtoupper(trim($typed));
+        // mb_trim retire aussi les espaces insécables d'un copier-coller, mais ne lit que de l'UTF-8.
+        if (!mb_check_encoding($typed, 'UTF-8')) {
+            throw new InvalidCode();
+        }
+        $code = strtoupper(mb_trim($typed));
         if (1 !== preg_match('/^[A-Z0-9]{3,20}$/D', $code)) {
             throw new InvalidCode();
         }

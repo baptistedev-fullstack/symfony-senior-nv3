@@ -65,6 +65,9 @@ final class ProductTest extends TestCase
     #[TestWith(['theiere'])]
     #[TestWith(['THE IERE'])]
     #[TestWith(["THEIERE\n"])]
+    // PHP ferait de « 12 » une clé entière dans un tableau : une référence commence par une lettre.
+    #[TestWith(['12'])]
+    #[TestWith(['1A'])]
     public function testAMalformedRefIsRefused(string $ref): void
     {
         $this->expectException(InvalidRef::class);
@@ -72,6 +75,7 @@ final class ProductTest extends TestCase
     }
 
     #[TestWith(['AB'])]
+    #[TestWith(['A1'])]
     #[TestWith(['ABCDEFGHIJ1234567890'])]
     public function testRefLimits(string $ref): void
     {

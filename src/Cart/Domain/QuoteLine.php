@@ -14,9 +14,9 @@ final readonly class QuoteLine
         public Money $unitPrice,
         public int $quantity,
     ) {
-        // Les limites d'une quantité sont celles de Quantity : ici, une valeur fausse est une erreur du code.
-        if ($quantity < 1 || $quantity > 10) {
-            throw new \InvalidArgumentException('Une ligne compte de 1 à 10 exemplaires.');
+        // La limite d'une quantité est celle de Quantity : ici, une valeur fausse est une erreur du code.
+        if ($quantity < 1 || $quantity > Quantity::MAX) {
+            throw new \InvalidArgumentException('Une ligne compte de 1 à '.Quantity::MAX.' exemplaires.');
         }
         $this->total = $unitPrice->times($quantity);
     }

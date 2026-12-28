@@ -98,16 +98,15 @@ final class PricingTest extends TestCase
     public function testTheQuoteDetailsItsLines(): void
     {
         $cart = Cart::start('id');
-        // Une référence faite de chiffres devient un entier dans un tableau PHP : elle doit rester un texte.
-        $cart->add('12', Quantity::of(3));
-        $offers = $this->byRef(new Offer('12', 'Sachet', Money::ofCents(250)));
+        $cart->add('SACHET', Quantity::of(3));
+        $offers = $this->byRef(new Offer('SACHET', 'Sachet', Money::ofCents(250)));
 
-        $quote = (new Pricing())->quote($cart, $offers, null, ThreeForTwo::on(['12']), new \DateTimeImmutable('2026-12-28'));
+        $quote = (new Pricing())->quote($cart, $offers, null, ThreeForTwo::on(['SACHET']), new \DateTimeImmutable('2026-12-28'));
 
         self::assertSame(2, $quote->cartVersion);
         self::assertCount(1, $quote->lines);
         $line = $quote->lines[0];
-        self::assertSame(['12', 'Sachet', 250, 3, 750], [$line->ref, $line->name, $line->unitPrice->cents, $line->quantity, $line->total->cents]);
+        self::assertSame(['SACHET', 'Sachet', 250, 3, 750], [$line->ref, $line->name, $line->unitPrice->cents, $line->quantity, $line->total->cents]);
         self::assertSame(750, $quote->subtotal->cents);
         self::assertSame(500, $quote->total->cents);
     }

@@ -18,7 +18,7 @@ final class Pricing
         $subtotal = Money::ofCents(0);
         foreach ($cart->quantities() as $ref => $quantity) {
             $offer = $offers[$ref] ?? throw new \LogicException("Aucune offre pour le produit $ref.");
-            $lines[] = $line = new QuoteLine((string) $ref, $offer->name, $offer->price, $quantity);
+            $lines[] = $line = new QuoteLine($ref, $offer->name, $offer->price, $quantity);
             $subtotal = $subtotal->plus($line->total);
         }
 

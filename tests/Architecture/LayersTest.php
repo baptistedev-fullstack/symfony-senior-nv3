@@ -2,6 +2,7 @@
 
 namespace App\Tests\Architecture;
 
+use App\Tests\Support\SourceClasses;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Yaml\Yaml;
 
@@ -18,17 +19,11 @@ final class LayersTest extends TestCase
         $classified = [];
         $faults = [];
 
-        /** @var \SplFileInfo $file */
-        foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(self::SOURCE, \FilesystemIterator::SKIP_DOTS)) as $file) {
-            // Les copies « nom 2.php » d'iCloud ne sont pas dans le dépôt.
-            if ('php' !== $file->getExtension() || 1 === preg_match('/ \d+\.php$/', $file->getFilename())) {
-                continue;
-            }
-            $path = substr($file->getPathname(), \strlen(self::SOURCE) + 1);
-            $class = 'App\\'.strtr(substr($path, 0, -4), '/', '\\');
+        foreach (SourceClasses::under() as $class => $file) {
+            $path = strtr(substr($class, \strlen('App\\')), '\\', '/').'.php';
 
             // Le nom complet vient du dossier : un autre espace de noms placerait la classe dans une autre couche.
-            preg_match_all('/^\s*namespace\s+([\w\\\\]+)/m', (string) file_get_contents($file->getPathname()), $namespaces);
+            preg_match_all('/^\s*namespace\s+([\w\\\\]+)/m', (string) file_get_contents($file), $namespaces);
             if ([substr($class, 0, (int) strrpos($class, '\\'))] !== $namespaces[1]) {
                 $faults[] = "$path : espace de noms différent du dossier";
             }

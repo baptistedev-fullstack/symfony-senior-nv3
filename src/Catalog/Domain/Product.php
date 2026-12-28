@@ -23,7 +23,8 @@ final class Product
 
     public static function list(string $ref, string $name, Money $price): self
     {
-        if (1 !== preg_match('/^[A-Z0-9]{2,20}$/D', $ref)) {
+        // Une lettre d'abord : PHP changerait une référence « 12 » en clé entière dans les tableaux.
+        if (1 !== preg_match('/^[A-Z][A-Z0-9]{1,19}$/D', $ref)) {
             throw new InvalidRef();
         }
         self::checkPrice($price);

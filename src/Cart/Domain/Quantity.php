@@ -9,7 +9,7 @@ use App\Cart\Domain\Refusal\InvalidQuantity;
  */
 final readonly class Quantity
 {
-    private const MAX = 10;
+    public const MAX = 10;
 
     private function __construct(public int $value)
     {

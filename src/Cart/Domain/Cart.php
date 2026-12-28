@@ -95,8 +95,6 @@ final class Cart
     }
 
     /**
-     * Une référence faite de chiffres devient une clé entière : la relire avec (string).
-     *
      * @return array<string, int>
      */
     public function quantities(): array

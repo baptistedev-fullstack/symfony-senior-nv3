@@ -2,6 +2,7 @@
 
 namespace App\Tests\Isolation;
 
+use App\Tests\Support\SourceClasses;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -59,19 +60,9 @@ final class AggregateShapeTest extends TestCase
     /** @return array<string, \ReflectionClass<object>> */
     private function domainClasses(): array
     {
-        $source = \dirname(__DIR__, 2).'/src';
         $classes = [];
-        foreach ((array) glob($source.'/*/Domain') as $folder) {
-            $files = new \RegexIterator(new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator((string) $folder)), '/\.php$/');
-            foreach ($files as $file) {
-                \assert($file instanceof \SplFileInfo);
-                if (1 === preg_match('/ \d+\.php$/', $file->getFilename())) {
-                    continue;
-                }
-                /** @var class-string $name */
-                $name = 'App'.str_replace('/', '\\', substr($file->getPathname(), \strlen($source), -4));
-                $classes[$name] = new \ReflectionClass($name);
-            }
+        foreach (array_keys(SourceClasses::under('*/Domain')) as $name) {
+            $classes[$name] = new \ReflectionClass($name);
         }
 
         return $classes;

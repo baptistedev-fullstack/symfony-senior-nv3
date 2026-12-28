@@ -19,6 +19,13 @@ final class PromoCodeTest extends TestCase
         self::assertSame('BIENVENUE', $this->create(' bienvenue ', '2026-12-31')->code);
     }
 
+    #[TestWith(["\u{00A0}bienvenue\u{00A0}"])]
+    #[TestWith(["\u{202F}BIENVENUE\n"])]
+    public function testNonBreakingSpacesAroundACodeAreIgnored(string $typed): void
+    {
+        self::assertSame('BIENVENUE', PromoCode::normalize($typed));
+    }
+
     #[TestWith(['ABC'])]
     #[TestWith(['ABCDEFGHIJ1234567890'])]
     public function testCodeLimits(string $code): void
@@ -31,6 +38,7 @@ final class PromoCodeTest extends TestCase
     #[TestWith(['BIEN VENUE'])]
     #[TestWith(['ÉTÉ2027'])]
     #[TestWith([''])]
+    #[TestWith([" BIENVENUE\xff "])]
     public function testAMalformedCodeIsRefused(string $typed): void
     {
         $this->expectException(InvalidCode::class);
