@@ -53,6 +53,27 @@ final class SimultaneousRequestsTest extends RaceTestCase
         ]);
     }
 
+    /**
+     * La même promesse jusqu'à la Commande : un changement glissé entre une première et une seconde lecture du panier
+     * donnerait l'ancienne version et les nouvelles lignes.
+     */
+    public function testACartToOrderIsReadOnlyOnce(): void
+    {
+        $this->ports->fillCart->add(self::CART, 'THEIERE', 2);
+
+        $this->connection->beginTransaction();
+        $this->connection->executeStatement('LOCK TABLE cart.cart IN ACCESS EXCLUSIVE MODE');
+        $reader = $this->startAPerson('read', self::CART);
+        $this->waitUntilBlocked($reader);
+        $changer = $this->startAPerson('add-after-reading', self::CART, 'THEIERE');
+        $this->waitUntilBlocked($changer);
+        $this->connection->commit();
+
+        self::assertSame(['version' => 2, 'quantities' => ['THEIERE' => 2]], $reader->answer());
+        self::assertNull($changer->answer());
+        self::assertSame(['THEIERE' => 3], $this->ports->carts->find(self::CART)?->quantities());
+    }
+
     public function testTwoFirstAddsKeepBothProducts(): void
     {
         // Un panier non validé arrête les deux personnes sur leur propre création, puis disparaît.

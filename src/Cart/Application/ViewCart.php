@@ -23,7 +23,19 @@ final readonly class ViewCart
 
     public function __invoke(string $cartId): Quote
     {
-        $cart = $this->carts->find($cartId) ?? Cart::start($cartId);
+        return $this->quote($this->carts->find($cartId) ?? Cart::start($cartId));
+    }
+
+    /** Le même, ou rien si le panier n'existe pas. */
+    public function find(string $cartId): ?Quote
+    {
+        $cart = $this->carts->find($cartId);
+
+        return null === $cart ? null : $this->quote($cart);
+    }
+
+    private function quote(Cart $cart): Quote
+    {
         $code = $cart->code();
 
         return (new Pricing())->quote(

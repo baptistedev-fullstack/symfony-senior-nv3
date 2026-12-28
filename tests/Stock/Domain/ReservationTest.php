@@ -77,6 +77,7 @@ final class ReservationTest extends TestCase
         yield 'sans commande' => ['', ['TASSE' => 2], ReservationStatus::Accepted, []];
         yield 'sans article' => ['commande', [], ReservationStatus::Accepted, []];
         yield 'quantité nulle' => ['commande', ['TASSE' => 0], ReservationStatus::Accepted, []];
+        yield 'onze exemplaires' => ['commande', ['THEIERE' => 1, 'TASSE' => 11], ReservationStatus::Accepted, []];
         yield 'refusée sans manque' => ['commande', ['TASSE' => 2], ReservationStatus::Refused, []];
         yield 'acceptée avec un manque' => ['commande', ['TASSE' => 2], ReservationStatus::Accepted, $shortages];
         yield 'rendue avec un manque' => ['commande', ['TASSE' => 2], ReservationStatus::Released, $shortages];
@@ -91,6 +92,13 @@ final class ReservationTest extends TestCase
     {
         $this->expectException(\InvalidArgumentException::class);
         Reservation::restore($orderId, $quantities, $status, $shortages);
+    }
+
+    public function testAReservationHoldsUpToTenOfEachProduct(): void
+    {
+        $quantities = ['TASSE' => 1, 'THEIERE' => 10];
+
+        self::assertSame($quantities, Reservation::restore('commande', $quantities, ReservationStatus::Accepted, [])->quantities());
     }
 
     public function testARestoredReservationRecordsNothing(): void

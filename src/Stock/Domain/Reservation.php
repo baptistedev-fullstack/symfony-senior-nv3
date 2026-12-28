@@ -10,6 +10,8 @@ use App\Stock\Domain\Event\StockWasReserved;
  */
 final class Reservation
 {
+    private const MAX_QUANTITY = 10;
+
     /** @var list<object> */
     private array $events = [];
 
@@ -23,8 +25,8 @@ final class Reservation
         private ReservationStatus $status,
         private readonly array $shortages,
     ) {
-        if ('' === $orderId || [] === $quantities || min($quantities) < 1) {
-            throw new \InvalidArgumentException('Une réservation désigne une commande et des quantités.');
+        if ('' === $orderId || [] === $quantities || min($quantities) < 1 || max($quantities) > self::MAX_QUANTITY) {
+            throw new \InvalidArgumentException('Une réservation désigne une commande et de 1 à '.self::MAX_QUANTITY.' exemplaires par produit.');
         }
         if ((ReservationStatus::Refused === $status) !== ([] !== $shortages)) {
             throw new \InvalidArgumentException('Seule une réservation refusée a des manques, et elle en a toujours.');

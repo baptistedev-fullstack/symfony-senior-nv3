@@ -2,12 +2,17 @@
 
 namespace App\Tests\Persistence;
 
+use App\Cart\Application\Carts;
+use App\Cart\Application\ViewCart;
 use App\Cart\Contract\QuotedCart;
 use App\Cart\Contract\QuotedCarts;
 use App\Cart\Contract\QuotedLine;
+use App\Cart\Domain\Cart;
 use App\Cart\Domain\Offer;
 use App\Cart\Domain\Percentage;
+use App\Cart\Domain\Quantity;
 use App\Cart\Domain\ThreeForTwo;
+use App\Cart\Infrastructure\PublishedCarts;
 use App\Catalog\Contract\PublishedPrices;
 use App\Catalog\Contract\PublishedProduct;
 use App\Catalog\Domain\Product;
@@ -84,6 +89,41 @@ final class BoundariesTest extends KernelTestCase
         $ports->transaction->run(static fn () => $ports->promotions->replaceThreeForTwo(ThreeForTwo::on(['THEIERE'])));
         self::assertEquals(new QuotedCart(self::CART, 4, $lines, 'Offre « 3 pour 2 »', 3000, 7600), $ports->quotedCarts->find(self::CART));
         self::assertSame(7600, $ports->cartsToOrder->find(self::CART)?->total->cents);
+    }
+
+    /**
+     * Lu deux fois, un panier pourrait changer entre les deux : la version d'avant irait avec les lignes d'après.
+     */
+    public function testAPublishedCartComesFromOneReading(): void
+    {
+        $this->listProducts();
+        $carts = new class implements Carts {
+            public int $readings = 0;
+
+            public function find(string $id): Cart
+            {
+                $cart = Cart::start($id);
+                $cart->add('TASSE', Quantity::of(++$this->readings));
+
+                return $cart;
+            }
+
+            public function getForChange(string $id): Cart
+            {
+                throw new \LogicException('Publier un panier ne le change pas.');
+            }
+
+            public function save(Cart $cart): void
+            {
+                throw new \LogicException('Publier un panier ne le change pas.');
+            }
+        };
+        $ports = $this->ports();
+
+        $published = (new PublishedCarts(new ViewCart($carts, $ports->offers, $ports->promotions, $ports->clock)))->find(self::CART);
+
+        self::assertSame(1, $carts->readings);
+        self::assertEquals([new QuotedLine('TASSE', 'Tasse', 800, 1)], $published?->lines);
     }
 
     private function listProducts(): void

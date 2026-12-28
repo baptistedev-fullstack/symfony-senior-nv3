@@ -54,7 +54,7 @@ final readonly class Shop
         $this->changePrice = new ChangePrice($this->products, $this->transaction);
         $this->placeOrder = new PlaceOrder(
             $this->orders,
-            new CartsToOrderFromViewCart($this->carts, $this->viewCart, $this->transaction),
+            new CartsToOrderFromViewCart($this->viewCart, $this->transaction),
             new SequentialOrderReferences(),
             $this->events,
             $this->transaction,

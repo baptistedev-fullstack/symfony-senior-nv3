@@ -56,6 +56,8 @@ final class CorruptedRowsTest extends KernelTestCase
         yield 'pourcentage trop haut' => ['ALTER TABLE cart.promo_code DROP CONSTRAINT promo_code_percentage; UPDATE cart.promo_code SET percentage = 60', InvalidPercentage::class];
         yield 'offre sans produit' => ["UPDATE cart.three_for_two SET refs = '[]'", \InvalidArgumentException::class];
         yield 'stock négatif' => ['ALTER TABLE stock.stock_item DROP CONSTRAINT stock_item_available; UPDATE stock.stock_item SET available = -1', \InvalidArgumentException::class];
+        yield 'réservation de zéro exemplaire' => ["UPDATE stock.reservation SET quantities = '{\"TASSE\": 0}'", \InvalidArgumentException::class];
+        yield 'réservation de onze exemplaires' => ["UPDATE stock.reservation SET quantities = '{\"TASSE\": 11}'", \InvalidArgumentException::class];
         yield 'réservation refusée sans manque' => ["UPDATE stock.reservation SET status = 'refused'", \InvalidArgumentException::class];
     }
 

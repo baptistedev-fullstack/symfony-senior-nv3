@@ -2,7 +2,6 @@
 
 namespace App\Cart\Infrastructure;
 
-use App\Cart\Application\Carts;
 use App\Cart\Application\ViewCart;
 use App\Cart\Contract\QuotedCart;
 use App\Cart\Contract\QuotedCarts;
@@ -12,19 +11,17 @@ use App\Cart\Domain\QuoteLine;
 
 final readonly class PublishedCarts implements QuotedCarts
 {
-    public function __construct(
-        private Carts $carts,
-        private ViewCart $viewCart,
-    ) {
+    public function __construct(private ViewCart $viewCart)
+    {
     }
 
     public function find(string $cartId): ?QuotedCart
     {
-        // Dit seulement si le panier existe : version et lignes viennent toutes deux de la lecture de ViewCart.
-        if (null === $this->carts->find($cartId)) {
+        // Une seule lecture du panier : la version et les lignes en viennent toutes deux.
+        $quote = $this->viewCart->find($cartId);
+        if (null === $quote) {
             return null;
         }
-        $quote = ($this->viewCart)($cartId);
 
         return new QuotedCart(
             $cartId,
