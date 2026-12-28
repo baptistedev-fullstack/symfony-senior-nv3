@@ -289,23 +289,6 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         unwrap_exceptions?: bool|Param, // Whether the application gets the exception of the failing handler instead of a HandlerFailedException when it dispatches a message. // Resolved at compile time // Default: false
  *     }>,
  * }
- * @psalm-type TypeInfoConfig = bool|array{
- *     enabled?: bool|Param, // Resolved at compile time // Default: true
- *     aliases?: array<scalar|Param|null>,
- * }
- * @psalm-type PropertyAccessConfig = bool|array{ // Property access configuration
- *     enabled?: bool|Param, // Resolved at compile time // Default: true
- *     magic_call?: bool|Param, // Resolved at compile time // Default: false
- *     magic_get?: bool|Param, // Resolved at compile time // Default: true
- *     magic_set?: bool|Param, // Resolved at compile time // Default: true
- *     throw_exception_on_invalid_index?: bool|Param, // Resolved at compile time // Default: false
- *     throw_exception_on_invalid_property_path?: bool|Param, // Resolved at compile time // Default: true
- *     wildcard_reads?: bool|Param, // Enables reading every element of a collection through a "[*]" wildcard. // Default: false
- * }
- * @psalm-type PropertyInfoConfig = bool|array{ // Property info configuration
- *     enabled?: bool|Param, // Resolved at compile time // Default: true
- *     with_constructor_extractor?: bool|Param, // Registers the constructor extractor. // Resolved at compile time // Default: true
- * }
  * @psalm-type UidConfig = bool|array{
  *     enabled?: bool|Param, // Resolved at compile time // Default: true
  *     default_uuid_version?: 7|6|4|1|Param, // Default: 7
@@ -338,7 +321,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         cookie_name?: scalar|Param|null, // The name of the cookie to use when using stateless protection. // Default: "csrf-token"
  *     },
  *     form?: bool|array{ // Form configuration
- *         enabled?: bool|Param, // Resolved at compile time // Default: true
+ *         enabled?: bool|Param, // Resolved at compile time // Default: false
  *         csrf_protection?: bool|array{
  *             enabled?: scalar|Param|null, // Resolved at compile time // Default: null
  *             token_id?: scalar|Param|null, // Default: null
@@ -394,9 +377,9 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *     translator?: TranslationConfig,
  *     validation?: ValidationConfig,
  *     serializer?: mixed,
- *     property_access?: PropertyAccessConfig,
- *     type_info?: TypeInfoConfig,
- *     property_info?: PropertyInfoConfig,
+ *     property_access?: mixed,
+ *     type_info?: mixed,
+ *     property_info?: mixed,
  *     cache?: CacheConfig,
  *     web_link?: mixed,
  *     lock?: mixed,
@@ -1104,9 +1087,6 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *     validation?: ValidationConfig,
  *     translation?: TranslationConfig,
  *     messenger?: MessengerConfig,
- *     type_info?: TypeInfoConfig,
- *     property_access?: PropertyAccessConfig,
- *     property_info?: PropertyInfoConfig,
  *     uid?: UidConfig,
  *     framework?: FrameworkConfig,
  *     monolog?: MonologConfig,
@@ -1123,9 +1103,6 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         validation?: ValidationConfig,
  *         translation?: TranslationConfig,
  *         messenger?: MessengerConfig,
- *         type_info?: TypeInfoConfig,
- *         property_access?: PropertyAccessConfig,
- *         property_info?: PropertyInfoConfig,
  *         uid?: UidConfig,
  *         framework?: FrameworkConfig,
  *         monolog?: MonologConfig,
@@ -1144,9 +1121,6 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         validation?: ValidationConfig,
  *         translation?: TranslationConfig,
  *         messenger?: MessengerConfig,
- *         type_info?: TypeInfoConfig,
- *         property_access?: PropertyAccessConfig,
- *         property_info?: PropertyInfoConfig,
  *         uid?: UidConfig,
  *         framework?: FrameworkConfig,
  *         monolog?: MonologConfig,
@@ -1164,9 +1138,6 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         validation?: ValidationConfig,
  *         translation?: TranslationConfig,
  *         messenger?: MessengerConfig,
- *         type_info?: TypeInfoConfig,
- *         property_access?: PropertyAccessConfig,
- *         property_info?: PropertyInfoConfig,
  *         uid?: UidConfig,
  *         framework?: FrameworkConfig,
  *         monolog?: MonologConfig,

@@ -2185,7 +2185,7 @@
                                 "properties": {
                                     "enabled": {
                                         "$ref": "#/$defs/types/boolean",
-                                        "default": true
+                                        "default": false
                                     },
                                     "csrf_protection": {
                                         "anyOf": [
@@ -2241,7 +2241,7 @@
                             }
                         ],
                         "default": {
-                            "enabled": true,
+                            "enabled": false,
                             "csrf_protection": {
                                 "enabled": null,
                                 "token_id": null,
@@ -2709,13 +2709,13 @@
                         "$ref": "#/$defs/types/variable"
                     },
                     "property_access": {
-                        "$ref": "#/$defs/nodes/property_access"
+                        "$ref": "#/$defs/types/variable"
                     },
                     "type_info": {
-                        "$ref": "#/$defs/nodes/type_info"
+                        "$ref": "#/$defs/types/variable"
                     },
                     "property_info": {
-                        "$ref": "#/$defs/nodes/property_info"
+                        "$ref": "#/$defs/types/variable"
                     },
                     "cache": {
                         "$ref": "#/$defs/nodes/cache"
@@ -4698,89 +4698,6 @@
                 },
                 "additionalProperties": false
             },
-            "property_access": {
-                "anyOf": [
-                    {
-                        "$ref": "#/$defs/types/object_null",
-                        "properties": {
-                            "enabled": {
-                                "$ref": "#/$defs/types/boolean",
-                                "default": true
-                            },
-                            "magic_call": {
-                                "$ref": "#/$defs/types/boolean",
-                                "default": false
-                            },
-                            "magic_get": {
-                                "$ref": "#/$defs/types/boolean",
-                                "default": true
-                            },
-                            "magic_set": {
-                                "$ref": "#/$defs/types/boolean",
-                                "default": true
-                            },
-                            "throw_exception_on_invalid_index": {
-                                "$ref": "#/$defs/types/boolean",
-                                "default": false
-                            },
-                            "throw_exception_on_invalid_property_path": {
-                                "$ref": "#/$defs/types/boolean",
-                                "default": true
-                            },
-                            "wildcard_reads": {
-                                "$ref": "#/$defs/types/boolean",
-                                "default": false,
-                                "description": "Enables reading every element of a collection through a \"[*]\" wildcard."
-                            }
-                        },
-                        "additionalProperties": false
-                    },
-                    {
-                        "type": [
-                            "boolean"
-                        ]
-                    }
-                ],
-                "default": {
-                    "enabled": true,
-                    "magic_call": false,
-                    "magic_get": true,
-                    "magic_set": true,
-                    "throw_exception_on_invalid_index": false,
-                    "throw_exception_on_invalid_property_path": true,
-                    "wildcard_reads": false
-                },
-                "description": "Property access configuration"
-            },
-            "property_info": {
-                "anyOf": [
-                    {
-                        "$ref": "#/$defs/types/object_null",
-                        "properties": {
-                            "enabled": {
-                                "$ref": "#/$defs/types/boolean",
-                                "default": true
-                            },
-                            "with_constructor_extractor": {
-                                "$ref": "#/$defs/types/boolean",
-                                "default": true,
-                                "description": "Registers the constructor extractor."
-                            }
-                        },
-                        "additionalProperties": false
-                    },
-                    {
-                        "type": [
-                            "boolean"
-                        ]
-                    }
-                ],
-                "default": {
-                    "enabled": true,
-                    "with_constructor_extractor": true
-                },
-                "description": "Property info configuration"
-            },
             "router": {
                 "anyOf": [
                     {
@@ -5622,41 +5539,6 @@
                 },
                 "additionalProperties": false
             },
-            "type_info": {
-                "anyOf": [
-                    {
-                        "$ref": "#/$defs/types/object_null",
-                        "properties": {
-                            "enabled": {
-                                "$ref": "#/$defs/types/boolean",
-                                "default": true
-                            },
-                            "aliases": {
-                                "$ref": "#/$defs/types/object_null_or_true",
-                                "additionalProperties": {
-                                    "$ref": "#/$defs/types/scalar"
-                                },
-                                "description": "Additional type aliases to be used during type context creation."
-                            }
-                        },
-                        "patternProperties": {
-                            "^alias$": {
-                                "$ref": "#/$defs/types/variable"
-                            }
-                        },
-                        "additionalProperties": false
-                    },
-                    {
-                        "type": [
-                            "boolean"
-                        ]
-                    }
-                ],
-                "default": {
-                    "enabled": true,
-                    "aliases": []
-                }
-            },
             "uid": {
                 "anyOf": [
                     {
@@ -5997,12 +5879,6 @@
         "monolog": {
             "$ref": "#/$defs/nodes/monolog"
         },
-        "property_access": {
-            "$ref": "#/$defs/nodes/property_access"
-        },
-        "property_info": {
-            "$ref": "#/$defs/nodes/property_info"
-        },
         "router": {
             "$ref": "#/$defs/nodes/router"
         },
@@ -6014,9 +5890,6 @@
         },
         "twig_extra": {
             "$ref": "#/$defs/nodes/twig_extra"
-        },
-        "type_info": {
-            "$ref": "#/$defs/nodes/type_info"
         },
         "uid": {
             "$ref": "#/$defs/nodes/uid"
@@ -6050,12 +5923,6 @@
                     "$ref": "#/$defs/nodes/monolog"
                 },
                 "parameters": true,
-                "property_access": {
-                    "$ref": "#/$defs/nodes/property_access"
-                },
-                "property_info": {
-                    "$ref": "#/$defs/nodes/property_info"
-                },
                 "router": {
                     "$ref": "#/$defs/nodes/router"
                 },
@@ -6068,9 +5935,6 @@
                 },
                 "twig_extra": {
                     "$ref": "#/$defs/nodes/twig_extra"
-                },
-                "type_info": {
-                    "$ref": "#/$defs/nodes/type_info"
                 },
                 "uid": {
                     "$ref": "#/$defs/nodes/uid"
@@ -6107,12 +5971,6 @@
                     "$ref": "#/$defs/nodes/monolog"
                 },
                 "parameters": true,
-                "property_access": {
-                    "$ref": "#/$defs/nodes/property_access"
-                },
-                "property_info": {
-                    "$ref": "#/$defs/nodes/property_info"
-                },
                 "router": {
                     "$ref": "#/$defs/nodes/router"
                 },
@@ -6125,9 +5983,6 @@
                 },
                 "twig_extra": {
                     "$ref": "#/$defs/nodes/twig_extra"
-                },
-                "type_info": {
-                    "$ref": "#/$defs/nodes/type_info"
                 },
                 "uid": {
                     "$ref": "#/$defs/nodes/uid"
@@ -6161,12 +6016,6 @@
                 "monolog": {
                     "$ref": "#/$defs/nodes/monolog"
                 },
-                "property_access": {
-                    "$ref": "#/$defs/nodes/property_access"
-                },
-                "property_info": {
-                    "$ref": "#/$defs/nodes/property_info"
-                },
                 "router": {
                     "$ref": "#/$defs/nodes/router"
                 },
@@ -6178,9 +6027,6 @@
                 },
                 "twig_extra": {
                     "$ref": "#/$defs/nodes/twig_extra"
-                },
-                "type_info": {
-                    "$ref": "#/$defs/nodes/type_info"
                 },
                 "uid": {
                     "$ref": "#/$defs/nodes/uid"

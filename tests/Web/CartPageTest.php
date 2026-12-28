@@ -86,6 +86,7 @@ final class CartPageTest extends ShopWebTestCase
 
             self::assertResponseStatusCodeSame(422);
             self::assertStringContainsString('de 1 à 10 exemplaires', $this->page());
+            self::assertSame('/panier/ajouter' === $path, str_contains($this->page(), "Rien n'a été ajouté pour « Tasse »."));
             self::assertStringContainsString('2 × 8,00 €', $this->page());
         }
         // Le message est relié au champ à corriger.
@@ -101,7 +102,7 @@ final class CartPageTest extends ShopWebTestCase
         $this->addToCart('TASSE', '3');
 
         self::assertResponseStatusCodeSame(422);
-        self::assertStringContainsString("La quantité d'un produit va de 1 à 10 exemplaires dans un panier.", $this->page());
+        self::assertStringContainsString("Rien n'a été ajouté pour « Tasse ». La quantité d'un produit va de 1 à 10 exemplaires dans un panier.", $this->page());
         self::assertStringContainsString('8 × 8,00 €', $this->page());
         // La quantité refusée est celle d'un ajout : le champ de la ligne, qui la remplacerait, n'est pas en cause.
         self::assertSelectorNotExists('[aria-invalid]');
@@ -113,7 +114,7 @@ final class CartPageTest extends ShopWebTestCase
         $this->post('/panier/ajouter', ['ref' => 'LICORNE', 'quantity' => '1']);
 
         self::assertResponseStatusCodeSame(422);
-        self::assertStringContainsString("Ce produit n'est pas au catalogue.", $this->page());
+        self::assertStringContainsString("Rien n'a été ajouté. Ce produit n'est pas au catalogue.", $this->page());
         self::assertNull($this->cartCookie());
     }
 
@@ -327,7 +328,9 @@ final class CartPageTest extends ShopWebTestCase
         foreach (['/panier/ajouter', '/panier/changer', '/panier/retirer', '/panier/code', '/panier/code/retirer'] as $path) {
             $this->client->request('POST', $path, ['ref' => 'TASSE', 'quantity' => '5', 'code' => 'BIENVENUE', '_token' => 'csrf-token'], server: self::FOREIGN);
             self::assertResponseStatusCodeSame(422);
-            self::assertStringContainsString("Cet envoi n'a pas pu être vérifié, et rien n'a changé. Repartez du lien « Panier », puis recommencez.", $this->page());
+            // Le formulaire d'ajout est sur la page des produits, les autres sur celle du panier.
+            $link = '/panier/ajouter' === $path ? 'Produits' : 'Panier';
+            self::assertStringContainsString("Cet envoi n'a pas pu être vérifié, et rien n'a changé. Repartez du lien « $link », puis recommencez.", $this->page());
         }
 
         self::assertEquals($before, (self::ports()->viewCart)((string) $this->cartCookie()));

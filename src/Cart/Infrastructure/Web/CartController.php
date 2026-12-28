@@ -3,6 +3,7 @@
 namespace App\Cart\Infrastructure\Web;
 
 use App\Cart\Application\FillCart;
+use App\Cart\Application\Offers;
 use App\Cart\Application\ViewCart;
 use App\Platform\Formats;
 use App\Platform\RefusalMessages;
@@ -20,11 +21,12 @@ use Symfony\Component\Uid\Uuid;
  */
 final class CartController extends AbstractController
 {
-    private const UNVERIFIED = 'Cet envoi n\'a pas pu être vérifié, et rien n\'a changé. Repartez du lien « Panier », puis recommencez.';
+    private const UNVERIFIED = 'Cet envoi n\'a pas pu être vérifié, et rien n\'a changé. Repartez du lien « %s », puis recommencez.';
 
     public function __construct(
         private readonly FillCart $fillCart,
         private readonly ViewCart $viewCart,
+        private readonly Offers $offers,
         private readonly CartCookie $cookie,
         private readonly RefusalMessages $messages,
     ) {
@@ -42,8 +44,9 @@ final class CartController extends AbstractController
         $existing = $this->cartId($request);
         // Un panier naît au premier ajout, sous un identifiant que le serveur choisit.
         $cartId = $existing ?? Uuid::v4()->toRfc4122();
+        $ref = self::ref($request);
         // Aucun champ à désigner : la quantité refusée est celle du formulaire d'ajout, absent de la page du panier.
-        $response = $this->apply($request, $existing, fn () => $this->fillCart->add($cartId, self::ref($request), self::quantity($request)));
+        $response = $this->apply($request, $existing, fn () => $this->fillCart->add($cartId, $ref, self::quantity($request)), added: $ref);
         if ($response->isRedirection()) {
             $this->cookie->write($response, $request, $cartId);
         }
@@ -97,11 +100,13 @@ final class CartController extends AbstractController
     /**
      * @param \Closure(): void $change
      * @param ?string          $field  celui auquel relier le message d'un refus
+     * @param ?string          $added  la référence du produit, pour un ajout seulement
      */
-    private function apply(Request $request, ?string $cartId, \Closure $change, ?string $field = null): Response
+    private function apply(Request $request, ?string $cartId, \Closure $change, ?string $field = null, ?string $added = null): Response
     {
         if (!$this->isCsrfTokenValid('submit', PostedForm::field($request, '_token'))) {
-            return $this->page($cartId, self::UNVERIFIED);
+            // Le lien mène à la page du formulaire envoyé.
+            return $this->page($cartId, \sprintf(self::UNVERIFIED, null === $added ? 'Panier' : 'Produits'));
         }
         try {
             $change();
@@ -109,10 +114,19 @@ final class CartController extends AbstractController
             // Ce qui a été tapé est réaffiché : nettoyé, car Twig refuse ce qui n'est pas de l'UTF-8.
             $typed = mb_scrub(PostedForm::field($request, 'code' === $field ? 'code' : 'quantity'));
 
-            return $this->page($cartId, $this->messages->for($refusal), $field, $typed);
+            $message = $this->messages->for($refusal);
+
+            return $this->page($cartId, null === $added ? $message : $this->nothingAdded($added).' '.$message, $field, $typed);
         }
 
         return $this->redirectToRoute('app_cart', status: Response::HTTP_SEE_OTHER);
+    }
+
+    private function nothingAdded(string $ref): string
+    {
+        $offer = $this->offers->of([$ref])[$ref] ?? null;
+
+        return null === $offer ? 'Rien n\'a été ajouté.' : "Rien n'a été ajouté pour « {$offer->name} ».";
     }
 
     /** Le panier du cookie, s'il existe. */
