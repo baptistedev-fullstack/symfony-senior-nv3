@@ -52,6 +52,10 @@ final readonly class RedactReferences
 
     private static function redact(string $text): string
     {
-        return (string) preg_replace('/C-[0-9A-Z]{16}/i', 'C-…', $text);
+        // Le routeur décode l'adresse : « C%2D… » ouvre la commande comme « C-… ». On masque donc le texte décodé, et
+        // tout ce qui suit « commande/ », quelle qu'en soit l'écriture.
+        $masked = (string) preg_replace(['/C-[0-9A-Z]{16}/i', '#(commande/)[^/\s"\'?\#]+#i'], ['C-…', '$1…'], rawurldecode($text), -1, $count);
+
+        return 0 === $count ? $text : $masked;
     }
 }

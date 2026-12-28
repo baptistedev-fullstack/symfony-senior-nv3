@@ -27,7 +27,7 @@
                         <input type="hidden" name="_token" value="{{ csrf_token('submit') }}">
                         <input type="hidden" name="ref" value="{{ line.ref }}">
                         <label for="quantity-{{ line.ref }}">Quantité<span class="hidden"> : {{ line.name }}</span></label>
-                        <input type="number" name="quantity" id="quantity-{{ line.ref }}" value="{{ line.quantity }}" min="1" max="10" inputmode="numeric" required{% if error and field == 'quantity-' ~ line.ref %}{{ invalid }}{% endif %}>
+                        <input type="text" name="quantity" id="quantity-{{ line.ref }}" value="{{ error and field == 'quantity-' ~ line.ref ? typed : line.quantity }}" inputmode="numeric" required{% if error and field == 'quantity-' ~ line.ref %}{{ invalid }}{% endif %}>
                         <button type="submit">Modifier<span class="hidden"> : {{ line.name }}</span></button>
                     </form>
                     <form method="post" action="{{ path('app_cart_remove') }}" id="remove-{{ line.ref }}">
@@ -47,6 +47,8 @@
         {% if quote.codeStatus.name == 'Beaten' %}
             {# À égalité, c'est aussi l'offre qui s'applique. #}
             <p>Le code {{ quote.code }} ferait gagner {{ quote.codeDiscount.cents|euros }} : l'offre « 3 pour 2 » est {{ quote.codeDiscount.cents < quote.discount.amount.cents ? 'plus' : 'aussi' }} avantageuse.</p>
+        {% elseif quote.codeStatus.name == 'Applied' and quote.codeDiscount.cents == 0 %}
+            <p>Le code {{ quote.code }} s'applique, mais sur ce total la réduction s'arrondit à 0,00 €.</p>
         {% elseif quote.codeStatus.name == 'BelowMinimum' %}
             <p>Le code {{ quote.code }} demande au moins {{ quote.codeMinimum.cents|euros }} avant remise.</p>
         {% elseif quote.codeStatus.name == 'Expired' %}
@@ -57,7 +59,7 @@
         <form method="post" action="{{ path('app_cart_code') }}" class="row">
             <input type="hidden" name="_token" value="{{ csrf_token('submit') }}">
             <label for="code">Code de réduction</label>
-            <input type="text" name="code" id="code" value="{{ typedCode }}" autocomplete="off" required{% if error and field == 'code' %}{{ invalid }}{% endif %}>
+            <input type="text" name="code" id="code" value="{{ field == 'code' ? typed : '' }}" autocomplete="off" required{% if error and field == 'code' %}{{ invalid }}{% endif %}>
             <button type="submit" class="secondary">Utiliser ce code</button>
         </form>
         {% if quote.code %}

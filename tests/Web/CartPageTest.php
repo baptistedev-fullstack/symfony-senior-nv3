@@ -2,8 +2,13 @@
 
 namespace App\Tests\Web;
 
+use App\Cart\Domain\Percentage;
+use App\Cart\Domain\ThreeForTwo;
+use App\Catalog\Domain\Product;
 use App\Platform\Web\CartCookie;
+use App\Shared\Money;
 use App\Tests\Support\ShopWebTestCase;
+use BcMath\Number;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\BrowserKit\Cookie;
@@ -85,6 +90,7 @@ final class CartPageTest extends ShopWebTestCase
         }
         // Le message est relié au champ à corriger.
         self::assertSelectorExists('#quantity-TASSE[aria-invalid="true"][aria-describedby="error"]');
+        self::assertSame($typed, $this->client->getCrawler()->filter('#quantity-TASSE')->attr('value'));
         self::assertSelectorExists('#error');
     }
 
@@ -97,6 +103,9 @@ final class CartPageTest extends ShopWebTestCase
         self::assertResponseStatusCodeSame(422);
         self::assertStringContainsString("La quantité d'un produit va de 1 à 10 exemplaires dans un panier.", $this->page());
         self::assertStringContainsString('8 × 8,00 €', $this->page());
+        // La quantité refusée est celle d'un ajout : le champ de la ligne, qui la remplacerait, n'est pas en cause.
+        self::assertSelectorNotExists('[aria-invalid]');
+        self::assertSame('8', $this->client->getCrawler()->filter('#quantity-TASSE')->attr('value'));
     }
 
     public function testAnUnknownProductIsRefused(): void
@@ -147,6 +156,33 @@ final class CartPageTest extends ShopWebTestCase
         self::assertStringContainsString('Total 45,00 €', $this->page());
     }
 
+    /**
+     * Trois petites choses à 0,16 € avec un code de 1 % : le code gagnerait 0 centime, et l'offre l'emporte.
+     */
+    public function testABeatenCodeWorthNothingStillShowsTheCart(): void
+    {
+        $this->sellACheapThing();
+        $this->addToCart('BILLE', '3');
+        $this->post('/panier/code', ['code' => 'PEU']);
+        $this->client->request('GET', '/panier');
+
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString("Le code PEU ferait gagner 0,00 € : l'offre « 3 pour 2 » est plus avantageuse.", $this->page());
+        self::assertStringContainsString('Total 0,32 €', $this->page());
+    }
+
+    public function testAnAppliedCodeWorthNothingSaysSo(): void
+    {
+        $this->sellACheapThing();
+        $this->addToCart('BILLE', '2');
+        $this->post('/panier/code', ['code' => 'PEU']);
+        $this->client->request('GET', '/panier');
+
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString("Le code PEU s'applique, mais sur ce total la réduction s'arrondit à 0,00 €.", $this->page());
+        self::assertStringContainsString('Total 0,32 €', $this->page());
+    }
+
     public function testAnExpiredCodeIsKeptAndSaysSo(): void
     {
         $this->addToCart('BOITE', '4');
@@ -173,6 +209,34 @@ final class CartPageTest extends ShopWebTestCase
             self::assertSelectorExists('#code[aria-invalid="true"][aria-describedby="error"]');
             self::assertSame($typed, $this->client->getCrawler()->filter('#code')->attr('value'));
         }
+    }
+
+    /**
+     * @return iterable<string, array{string, string}> ce qui est tapé, puis ce que le champ doit montrer
+     */
+    public static function refusedQuantities(): iterable
+    {
+        yield '11' => ['11', '11'];
+        yield 'des lettres' => ['abc', 'abc'];
+        yield 'rien' => ['', ''];
+        yield 'des espaces' => [' 3 ', ' 3 '];
+        yield 'du HTML' => ['"><script>alert(1)</script>', '"><script>alert(1)</script>'];
+        yield 'très long' => [str_repeat('9', 5000), str_repeat('9', 5000)];
+        yield 'UTF-8 invalide' => ["1\xff", '1?'];
+    }
+
+    #[DataProvider('refusedQuantities')]
+    public function testARefusedQuantityIsShownAsTyped(string $typed, string $shown): void
+    {
+        $this->addToCart('TASSE', '2');
+
+        $this->post('/panier/changer', ['ref' => 'TASSE', 'quantity' => $typed]);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorNotExists('script');
+        self::assertSame($shown, $this->client->getCrawler()->filter('#quantity-TASSE')->attr('value'));
+        // Un champ « number » effacerait ce qui n'est pas un nombre.
+        self::assertSelectorExists('#quantity-TASSE[type="text"][inputmode="numeric"]');
     }
 
     /**
@@ -263,9 +327,19 @@ final class CartPageTest extends ShopWebTestCase
         foreach (['/panier/ajouter', '/panier/changer', '/panier/retirer', '/panier/code', '/panier/code/retirer'] as $path) {
             $this->client->request('POST', $path, ['ref' => 'TASSE', 'quantity' => '5', 'code' => 'BIENVENUE', '_token' => 'csrf-token'], server: self::FOREIGN);
             self::assertResponseStatusCodeSame(422);
-            self::assertStringContainsString("Cet envoi n'a pas pu être vérifié", $this->page());
+            self::assertStringContainsString("Cet envoi n'a pas pu être vérifié, et rien n'a changé. Repartez du lien « Panier », puis recommencez.", $this->page());
         }
 
         self::assertEquals($before, (self::ports()->viewCart)((string) $this->cartCookie()));
+    }
+
+    /** Une bille à 0,16 €, dans l'offre « 3 pour 2 », et un code de 1 % sans minimum. */
+    private function sellACheapThing(): void
+    {
+        self::ports()->transaction->run(static function (): void {
+            self::ports()->products->add(Product::list('BILLE', 'Bille', Money::ofCents(16)));
+            self::ports()->promotions->replaceThreeForTwo(ThreeForTwo::on(['BILLE']));
+        });
+        (self::ports()->addPromoCode)('PEU', Percentage::of(new Number(1)), Money::ofCents(0), new \DateTimeImmutable('2028-01-01'));
     }
 }

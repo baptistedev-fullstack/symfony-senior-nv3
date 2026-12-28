@@ -5,7 +5,10 @@
 {% block body %}
     <h1>Commande <span class="reference">{{ order.reference }}</span></h1>
 
-    {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+    {% if error %}
+        <p class="error" role="alert">{{ error }}</p>
+        <p><a href="{{ path('app_order', {reference: order.reference}) }}">Revoir la commande</a></p>
+    {% endif %}
 
     {# Un signe et des mots : l'état ne se lit pas qu'à la couleur. #}
     {% set status = order.status.value %}

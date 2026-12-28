@@ -143,6 +143,40 @@ final class OrderPageTest extends ShopWebTestCase
     }
 
     /**
+     * Symfony décode l'adresse avant de chercher la route : ces écritures ouvrent toutes la commande.
+     *
+     * @return iterable<string, array{\Closure(string): string}>
+     */
+    public static function encodedAddresses(): iterable
+    {
+        $encode = static fn (string $text): string => '%'.implode('%', str_split(bin2hex($text), 2));
+        yield 'le tiret' => [static fn (string $reference): string => '/commande/C%2D'.substr($reference, 2)];
+        yield 'toute la référence' => [static fn (string $reference): string => '/commande/'.$encode($reference)];
+        yield 'le mot « commande » aussi' => [static fn (string $reference): string => '/%63ommande/'.$encode($reference)];
+    }
+
+    /**
+     * @param \Closure(string): string $write
+     */
+    #[DataProvider('encodedAddresses')]
+    public function testAnEncodedReferenceIsNeverLoggedEither(\Closure $write): void
+    {
+        $reference = basename($this->orderedAddress());
+        $this->client->disableReboot();
+        $log = self::getContainer()->get(TestHandler::class);
+        $log->clear();
+
+        $address = $write($reference);
+        $this->client->request('GET', $address);
+        self::assertResponseIsSuccessful();
+
+        $written = implode("\n", array_map(static fn ($record): string => $record->message.' '.json_encode($record->context, \JSON_PARTIAL_OUTPUT_ON_ERROR | \JSON_UNESCAPED_SLASHES), $log->getRecords()));
+        self::assertStringContainsString('app_order', $written);
+        self::assertStringNotContainsString(substr($reference, 2), rawurldecode($written));
+        self::assertStringNotContainsString(basename($address), $written);
+    }
+
+    /**
      * @return iterable<string, array{string}>
      */
     public static function unknownOrders(): iterable
@@ -196,8 +230,13 @@ final class OrderPageTest extends ShopWebTestCase
         $this->client->request('POST', '/commander', ['cart' => $cart, 'version' => (string) $quote->cartVersion, 'total' => (string) $quote->total->cents, '_token' => 'csrf-token'], server: $foreign);
         self::assertResponseStatusCodeSame(422);
 
+        self::assertStringContainsString("Cet envoi n'a pas pu être vérifié : rien n'est commandé. Retournez au panier, puis commandez depuis cette page.", $this->page());
+        self::assertSelectorExists('main a[href="/panier"]');
+
         $this->client->request('POST', $address.'/annuler', ['_token' => 'csrf-token'], server: $foreign);
         self::assertResponseStatusCodeSame(422);
+        self::assertStringContainsString("Cet envoi n'a pas pu être vérifié : la commande n'est pas annulée.", $this->page());
+        self::assertSelectorExists('main a[href="'.$address.'"]');
         self::assertSame(['confirmed'], $this->state()->orders);
     }
 
@@ -236,7 +275,7 @@ final class OrderPageTest extends ShopWebTestCase
         self::assertSame([], $this->state()->orders);
     }
 
-    /** L"adresse d'une commande d"une tasse, passée par les pages, puis le panier oublié. */
+    /** L'adresse d'une commande d'une tasse, passée par les pages, puis le panier oublié. */
     private function orderedAddress(): string
     {
         $this->addToCart('TASSE');

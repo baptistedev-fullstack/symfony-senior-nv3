@@ -20,6 +20,8 @@ use Symfony\Component\Uid\Uuid;
  */
 final class CartController extends AbstractController
 {
+    private const UNVERIFIED = 'Cet envoi n\'a pas pu être vérifié, et rien n\'a changé. Repartez du lien « Panier », puis recommencez.';
+
     public function __construct(
         private readonly FillCart $fillCart,
         private readonly ViewCart $viewCart,
@@ -40,12 +42,8 @@ final class CartController extends AbstractController
         $existing = $this->cartId($request);
         // Un panier naît au premier ajout, sous un identifiant que le serveur choisit.
         $cartId = $existing ?? Uuid::v4()->toRfc4122();
-        $response = $this->apply(
-            $request,
-            $existing,
-            fn () => $this->fillCart->add($cartId, self::ref($request), self::quantity($request)),
-            'quantity-'.self::ref($request),
-        );
+        // Aucun champ à désigner : la quantité refusée est celle du formulaire d'ajout, absent de la page du panier.
+        $response = $this->apply($request, $existing, fn () => $this->fillCart->add($cartId, self::ref($request), self::quantity($request)));
         if ($response->isRedirection()) {
             $this->cookie->write($response, $request, $cartId);
         }
@@ -103,13 +101,13 @@ final class CartController extends AbstractController
     private function apply(Request $request, ?string $cartId, \Closure $change, ?string $field = null): Response
     {
         if (!$this->isCsrfTokenValid('submit', PostedForm::field($request, '_token'))) {
-            return $this->page($cartId, PostedForm::UNVERIFIED);
+            return $this->page($cartId, self::UNVERIFIED);
         }
         try {
             $change();
         } catch (Refusal $refusal) {
-            // Le code tapé est réaffiché : nettoyé, car Twig refuse ce qui n'est pas de l'UTF-8.
-            $typed = mb_substr(mb_scrub(PostedForm::field($request, 'code')), 0, 40);
+            // Ce qui a été tapé est réaffiché : nettoyé, car Twig refuse ce qui n'est pas de l'UTF-8.
+            $typed = mb_scrub(PostedForm::field($request, 'code' === $field ? 'code' : 'quantity'));
 
             return $this->page($cartId, $this->messages->for($refusal), $field, $typed);
         }
@@ -125,14 +123,14 @@ final class CartController extends AbstractController
         return null !== $cartId && null !== $this->viewCart->find($cartId) ? $cartId : null;
     }
 
-    private function page(?string $cartId, ?string $error = null, ?string $field = null, string $typedCode = ''): Response
+    private function page(?string $cartId, ?string $error = null, ?string $field = null, string $typed = ''): Response
     {
         $response = $this->render('cart/cart.html.twig', [
             'cartId' => $cartId,
             'quote' => null === $cartId ? null : ($this->viewCart)($cartId),
             'error' => $error,
             'field' => $field,
-            'typedCode' => $typedCode,
+            'typed' => $typed,
         ], new Response(status: null === $error ? Response::HTTP_OK : Response::HTTP_UNPROCESSABLE_ENTITY));
         // #[Cache] ignorerait les réponses 422. La page porte l'identifiant du panier.
         $response->headers->set('Cache-Control', 'no-store');

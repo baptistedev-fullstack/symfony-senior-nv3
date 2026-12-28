@@ -24,6 +24,8 @@ use Symfony\Component\Routing\Attribute\Route;
 final class OrderController extends AbstractController
 {
     private const NUMBER = '/^\d{1,9}$/D';
+    private const NOT_PLACED = 'Cet envoi n\'a pas pu être vérifié : rien n\'est commandé. Retournez au panier, puis commandez depuis cette page.';
+    private const NOT_CANCELLED = 'Cet envoi n\'a pas pu être vérifié : la commande n\'est pas annulée. Rouvrez-la par le lien ci-dessous, puis recommencez.';
     private const STALE_PAGE = 'Cette page n\'est plus à jour. Retournez au panier, puis commandez de nouveau.';
 
     public function __construct(
@@ -44,7 +46,7 @@ final class OrderController extends AbstractController
     public function place(Request $request): Response
     {
         if (!$this->isCsrfTokenValid('submit', PostedForm::field($request, '_token'))) {
-            return $this->impossible(PostedForm::UNVERIFIED);
+            return $this->impossible(self::NOT_PLACED);
         }
         $cartId = PostedForm::field($request, 'cart');
         $version = PostedForm::field($request, 'version');
@@ -81,7 +83,7 @@ final class OrderController extends AbstractController
     {
         $order = $this->find($reference);
         if (!$this->isCsrfTokenValid('submit', PostedForm::field($request, '_token'))) {
-            return $this->orderPage($order, PostedForm::UNVERIFIED, Response::HTTP_UNPROCESSABLE_ENTITY);
+            return $this->orderPage($order, self::NOT_CANCELLED, Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
         try {

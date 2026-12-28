@@ -24,7 +24,8 @@ final class Pricing
 
         $offerGain = $threeForTwo?->discountOn($lines) ?? Money::ofCents(0);
         $status = CodeStatus::None;
-        $codeGain = Money::ofCents(0);
+        // Un montant dès que le code est appliqué ou battu, même nul ; rien sinon.
+        $codeGain = null;
 
         if (null !== $code) {
             if ($code->isExpired($today)) {
@@ -47,7 +48,7 @@ final class Pricing
             0 === $gain->cents ? null : new Discount($kind, $gain),
             $cart->code(),
             $status,
-            0 === $codeGain->cents ? null : $codeGain,
+            $codeGain,
             $code?->minimum,
         );
     }

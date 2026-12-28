@@ -3,8 +3,12 @@
 namespace App\Tests\Console;
 
 use App\Cart\Domain\PromoCode;
+use App\Catalog\Infrastructure\CatalogInstaller;
+use App\Platform\Console\InstallShopCommand;
+use App\Platform\ShopInstaller;
 use App\Shared\Money;
 use App\Tests\Support\BuysInShop;
+use App\Tests\Support\Ports;
 use App\Tests\Support\ShopState;
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -12,6 +16,9 @@ use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
+use Symfony\Component\Console\Input\ArrayInput;
+use Symfony\Component\Console\Output\NullOutput;
+use Symfony\Component\Console\Style\SymfonyStyle;
 use Symfony\Component\Console\Tester\CommandTester;
 
 final class CommandsTest extends KernelTestCase
@@ -54,6 +61,36 @@ final class CommandsTest extends KernelTestCase
 
         self::assertSame(3250, self::ports()->products->find('THEIERE')?->price->cents);
         self::assertSame(45, $this->stock()['TASSE']);
+    }
+
+    public function testAFailingInstallerUndoesThoseBefore(): void
+    {
+        $failing = new class(self::ports()) implements ShopInstaller {
+            public ?string $seen = null;
+
+            public function __construct(private readonly Ports $ports)
+            {
+            }
+
+            public function install(): void
+            {
+                // La part du Catalogue est bien écrite à cet instant.
+                $this->seen = $this->ports->products->find('THEIERE')?->name;
+
+                throw new \RuntimeException('Panne.');
+            }
+        };
+        $command = new InstallShopCommand([self::getContainer()->get(CatalogInstaller::class), $failing], self::ports()->transaction);
+
+        try {
+            $command(new SymfonyStyle(new ArrayInput([]), new NullOutput()));
+            self::fail('La panne doit remonter.');
+        } catch (\RuntimeException $failure) {
+            self::assertSame('Panne.', $failure->getMessage());
+        }
+
+        self::assertSame('Théière', $failing->seen);
+        self::assertSame([], (self::ports()->listProducts)());
     }
 
     #[TestWith(['32.50', 3250])]

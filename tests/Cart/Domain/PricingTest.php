@@ -91,7 +91,7 @@ final class PricingTest extends TestCase
         $quote = (new Pricing())->quote($cart, $offers, $this->code('10', 0), null, new \DateTimeImmutable('2026-12-28'));
 
         self::assertNull($quote->discount);
-        self::assertNull($quote->codeDiscount);
+        self::assertEquals(Money::ofCents(0), $quote->codeDiscount);
         self::assertSame(CodeStatus::Applied, $quote->codeStatus);
         self::assertSame(4, $quote->total->cents);
     }
@@ -165,10 +165,42 @@ final class PricingTest extends TestCase
         self::assertNull($this->quote(['TASSE' => 1], null)->codeMinimum);
     }
 
+    /**
+     * 1 % de 0,32 € ou de 0,16 € s'arrondit à 0 : le code a tout de même un gain, et il se dit.
+     */
+    #[TestWith([3, CodeStatus::Beaten])]
+    #[TestWith([2, CodeStatus::Applied])]
+    public function testACodeWorthNothingStillHasAnAmount(int $quantity, CodeStatus $status): void
+    {
+        $cart = Cart::restore('id', ['BILLE' => $quantity], 'BIENVENUE', 1);
+
+        $quote = (new Pricing())->quote($cart, $this->byRef(new Offer('BILLE', 'Bille', Money::ofCents(16))), $this->code('1', 0), ThreeForTwo::on(['BILLE']), new \DateTimeImmutable('2026-12-28'));
+
+        self::assertSame($status, $quote->codeStatus);
+        self::assertEquals(Money::ofCents(0), $quote->codeDiscount);
+    }
+
+    /**
+     * Ce que la page lit pour chaque état du code ne peut pas manquer.
+     */
+    #[TestWith([CodeStatus::Applied, null, 500])]
+    #[TestWith([CodeStatus::Beaten, null, 500])]
+    #[TestWith([CodeStatus::Expired, 1, 500])]
+    #[TestWith([CodeStatus::None, 1, null])]
+    #[TestWith([CodeStatus::BelowMinimum, null, null])]
+    #[TestWith([CodeStatus::Beaten, 1, 500])]
+    public function testAQuoteHoldsWhatItsCodeStatusPromises(CodeStatus $status, ?int $gain, ?int $minimum): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('état du code');
+        new Quote(1, [], null, 'BIENVENUE', $status, null === $gain ? null : Money::ofCents($gain), null === $minimum ? null : Money::ofCents($minimum));
+    }
+
     public function testADiscountNeverExceedsTheSubtotal(): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        new Quote(1, [], new Discount(DiscountKind::Code, Money::ofCents(1)), 'BIENVENUE', CodeStatus::Applied, null);
+        $this->expectExceptionMessage('négatif');
+        new Quote(1, [], new Discount(DiscountKind::Code, Money::ofCents(1)), 'BIENVENUE', CodeStatus::Applied, Money::ofCents(1), Money::ofCents(0));
     }
 
     /** @return array<string, Offer> */

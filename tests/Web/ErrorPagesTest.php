@@ -3,6 +3,7 @@
 namespace App\Tests\Web;
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Twig\Environment;
 
@@ -29,5 +30,17 @@ final class ErrorPagesTest extends KernelTestCase
         self::assertStringContainsString($message, $page);
         self::assertStringNotContainsString('<script', $page);
         self::assertStringNotContainsString('http', $page, 'Aucune ressource extérieure.');
+    }
+
+    #[TestWith([400, false])]
+    #[TestWith([405, false])]
+    #[TestWith([500, true])]
+    #[TestWith([503, true])]
+    public function testRetryingIsAdvisedOnlyWhenItCanHelp(int $status, bool $retry): void
+    {
+        $page = self::getContainer()->get(Environment::class)->render('@Twig/Exception/error.html.twig', ['status_code' => $status]);
+
+        self::assertSame($retry, str_contains($page, 'Réessayez dans un instant.'));
+        self::assertSame(!$retry, str_contains($page, 'la recommencer ne changera rien'));
     }
 }
