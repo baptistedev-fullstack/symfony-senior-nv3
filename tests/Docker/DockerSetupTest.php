@@ -155,7 +155,7 @@ final class DockerSetupTest extends TestCase
     {
         $ignored = explode("\n", $this->read('.dockerignore'));
 
-        foreach (['.git', '.env.local*', '.env.*.local', 'config/secrets/**/*.decrypt.private.php', 'var', 'vendor'] as $pattern) {
+        foreach (['.git', '.env.local*', '.env.*.local', 'config/secrets/**/*.decrypt.private.php', '**/* [0-9]*', 'var', 'vendor'] as $pattern) {
             self::assertContains($pattern, $ignored);
         }
     }

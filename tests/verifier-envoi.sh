@@ -12,11 +12,19 @@ dossier="$(mktemp -d)"
 image=''
 
 nettoyer() {
-    local code=$?
+    local code=$? reste
     trap - EXIT
-    [ "$code" -eq 0 ] || tail -n 15 "$dossier/sortie" >&2 || true
-    docker rm -f -v "$nom" > /dev/null 2>&1 || true
-    [ -z "$image" ] || docker image rm "$image" > /dev/null 2>&1 || true
+    trap '' INT TERM HUP
+    set +e
+    [ "$code" -eq 0 ] || tail -n 15 "$dossier/sortie" >&2
+    docker rm -f -v "$nom" > /dev/null 2>&1
+    [ -z "$image" ] || docker image rm "$image" > /dev/null 2>&1
+    # Une liste vide ne prouve rien si Docker ne répond plus : chaque commande doit aussi réussir.
+    reste="$(docker ps -aq --filter "name=$nom" && docker image ls -q --filter "label=essai=$nom")" || reste='liste impossible à lire'
+    if [ -n "$reste" ]; then
+        echo "ÉCHEC : le nettoyage de $nom n'est pas sûr, il reste : $reste" >&2
+        [ "$code" -ne 0 ] || code=1
+    fi
     rm -rf "$dossier"
     exit "$code"
 }

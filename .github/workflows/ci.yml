@@ -98,7 +98,7 @@ jobs:
         run: bash tests/verifier-architecture.sh
 
       # Ensemble, car chacun a son projet Compose et son port. Chaque journal est affiché en entier, et un seul échec arrête le job.
-      # Les pannes durent environ 80 s : le délai de reprise est celui de l'image.
+      # Les pannes durent de une à deux minutes : le délai de reprise est celui de l'image.
       # Un script bloqué est arrêté après 7 min, puis tué 1 min plus tard s'il n'a pas fini de nettoyer : avant la limite de
       # l'étape, qui effacerait les trois journaux.
       - name: Vérifier l'image de production, les pannes et la charge

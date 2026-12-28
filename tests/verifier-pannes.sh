@@ -6,8 +6,9 @@ cd "$(dirname "$0")/.."
 source tests/commun.sh
 preparer senior-nv3-pannes "${1:-}"
 
-# 60 secondes pour que la file redonne le message, puis 10 au plus pour qu'un worker inactif se réveille.
-limite=70
+# 60 secondes pour que la file redonne le message, 10 au plus pour qu'un worker inactif se réveille, et 5 pour la mesure
+# sur une machine lente.
+limite=75
 
 age() { # secondes écoulées depuis que le worker tué a pris le message
     sql "SELECT floor(extract(epoch FROM clock_timestamp() - '$pris'::timestamptz))"

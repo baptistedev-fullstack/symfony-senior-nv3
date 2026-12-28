@@ -41,7 +41,7 @@ echo '== Contenu de l’image'
 verifier 'utilisateur' 10001 "$(lancer --entrypoint id "$IMAGE" -u)"
 verifier 'extensions' 'bcmath intl pcntl pdo_pgsql Zend OPcache' "$(lancer --entrypoint php "$IMAGE" -r '
     echo implode(" ", array_filter(["bcmath", "intl", "pcntl", "pdo_pgsql", "Zend OPcache"], extension_loaded(...)));')"
-verifier 'rien de superflu, de modifiable ni de factice' 'image examinée' "$(lancer --entrypoint sh "$IMAGE" -c '
+verifier 'rien de superflu, de local, de modifiable ni de factice' 'image examinée' "$(lancer --entrypoint sh "$IMAGE" -c '
     cd /app
     for chemin in tests docs .git .env.dev .env.test .env.local Dockerfile vendor/phpunit vendor/bin/deptrac; do
         [ ! -e "$chemin" ] || echo "présent : $chemin"
@@ -49,6 +49,7 @@ verifier 'rien de superflu, de modifiable ni de factice' 'image examinée' "$(la
     ! command -v composer || echo "présent : composer"
     [ ! -s .env ] || echo "le fichier .env n’est pas vide"
     find . ! -type l -perm /022 | sed "s/^/modifiable : /"
+    find . -name "*.decrypt.private.php" -o -name "* [0-9]" -o -name "* [0-9].*" | sed "s/^/fichier local : /"
     for chemin in src var/cache/prod vendor; do
         ! touch "$chemin/essai" 2> /dev/null || echo "écriture possible : $chemin"
     done

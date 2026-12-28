@@ -58,6 +58,18 @@ final class CiWorkflowTest extends TestCase
         self::assertSame([], array_filter($permissions, static fn (mixed $own): bool => null !== $own), 'Les autres jobs gardent les droits du workflow.');
     }
 
+    /** Sinon, checkout laisse le jeton de GitHub dans .git, à la portée de toutes les étapes suivantes. */
+    public function testNoCheckoutKeepsTheToken(): void
+    {
+        foreach ($this->jobs() as $name => $job) {
+            $checkouts = array_filter($job['steps'], static fn (array $step): bool => str_starts_with($step['uses'] ?? '', 'actions/checkout@'));
+            self::assertNotEmpty($checkouts, $name);
+            foreach ($checkouts as $checkout) {
+                self::assertFalse($checkout['with']['persist-credentials'] ?? null, $name);
+            }
+        }
+    }
+
     public function testEveryActionAndImageIsPinned(): void
     {
         preg_match_all('/^\s*(?:- )?uses:\s*(.+)$/m', $this->read('.github/workflows/ci.yml'), $actions);

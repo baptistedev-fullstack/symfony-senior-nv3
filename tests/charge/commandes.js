@@ -8,6 +8,7 @@ const placed = new Counter('commandes');
 const others = new Counter('autres');
 const broken = new Counter('erreurs_5xx');
 const started = new Trend('departs', true);
+const answered = new Trend('reponses', true);
 
 const site = __ENV.SITE;
 // Ce que le navigateur envoie avec un formulaire du site.
@@ -19,6 +20,8 @@ export const options = {
         commandes: [`count==${PEOPLE}`],
         autres: ['count==0'],
         erreurs_5xx: ['count==0'],
+        // Tous dans la même seconde : étalées, les commandes passeraient sans se gêner et ne prouveraient rien.
+        departs: ['max<1000'],
     },
 };
 
@@ -54,6 +57,7 @@ export default function ({ carts, ready }) {
     const fields = carts[exec.vu.idInTest - 1];
     started.add(Date.now() - ready);
     const response = http.post(`${site}/commander`, fields, { headers, cookies: { cart: fields.cart }, redirects: 0 });
+    answered.add(response.timings.duration);
     if (response.status >= 500) {
         broken.add(1);
     }
@@ -66,6 +70,6 @@ export function handleSummary({ metrics }) {
     const departures = metrics.departs?.values ?? { min: 0, max: 0 };
 
     return {
-        stdout: `${count('commandes')} commandes acceptées (303), ${count('autres')} autre réponse, ${count('erreurs_5xx')} erreur 5xx ; départs en ${Math.round(departures.max - departures.min)} ms, maximum ${Math.round(metrics.http_req_duration.values.max)} ms\n`,
+        stdout: `${count('commandes')} commandes acceptées (303), ${count('autres')} autre réponse, ${count('erreurs_5xx')} erreur 5xx ; départs en ${Math.round(departures.max - departures.min)} ms, réponse la plus lente en ${Math.round(metrics.reponses?.values.max ?? 0)} ms\n`,
     };
 }
