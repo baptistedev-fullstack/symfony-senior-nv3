@@ -18,6 +18,8 @@ services:
     # this creates a service per class whose id is the fully-qualified class name
     App\:
         resource: '../src/'
+        # Le métier n'est pas fait de services : ses objets naissent dans le code.
+        exclude: '../src/{Shared,*/Domain}/'
 
     # add more service definitions when explicit configuration is needed
     # please note that last definitions always *replace* previous ones
