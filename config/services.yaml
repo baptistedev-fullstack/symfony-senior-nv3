@@ -18,12 +18,8 @@ services:
     # this creates a service per class whose id is the fully-qualified class name
     App\:
         resource: '../src/'
-        exclude:
-            # Le métier et les contrats ne sont pas faits de services : leurs objets naissent dans le code.
-            - '../src/{Shared,*/Domain,*/Contract}/'
-            # Leur port d'événements n'a pas encore d'adaptateur.
-            - '../src/Ordering/Application/{PlaceOrder,CancelOrder}.php'
-            - '../src/Stock/Application/ReserveStock.php'
+        # Le métier et les contrats ne sont pas faits de services : leurs objets naissent dans le code.
+        exclude: '../src/{Shared,*/Domain,*/Contract}/'
 
     # Les ports déclarés hors des dossiers ci-dessus. Pour les autres, Symfony trouve seul leur unique adaptateur.
     App\Shared\Transaction: '@App\Platform\DoctrineTransaction'

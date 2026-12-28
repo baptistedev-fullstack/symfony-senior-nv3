@@ -3,12 +3,7 @@
 // Une action, dans son propre processus. Écrit en JSON ce qu'elle rend, ou la classe du refus.
 
 use App\Kernel;
-use App\Ordering\Application\CancelOrder;
-use App\Ordering\Application\OrderEvents;
-use App\Ordering\Application\PlaceOrder;
-use App\Ordering\Domain\Event\OrderWasCancelled;
 use App\Shared\Refusal;
-use App\Stock\Application\ReleaseStock;
 use App\Tests\Support\Ports;
 use Doctrine\DBAL\Connection;
 
@@ -20,22 +15,6 @@ $kernel->boot();
 $ports = $kernel->getContainer()->get(Ports::class);
 /** @var Connection $connection */
 $connection = $kernel->getContainer()->get('doctrine.dbal.default_connection');
-
-// En attendant la file de messages : le stock est rendu tout de suite, dans la même transaction.
-$events = new readonly class($ports->releaseStock) implements OrderEvents {
-    public function __construct(private ReleaseStock $releaseStock)
-    {
-    }
-
-    public function publish(object ...$events): void
-    {
-        foreach ($events as $event) {
-            if ($event instanceof OrderWasCancelled) {
-                ($this->releaseStock)($event->orderId);
-            }
-        }
-    }
-};
 
 // Le panier tel que la Commande le reçoit, au bout de toute la chaîne.
 $read = static function (string $id) use ($ports): array {
@@ -58,8 +37,8 @@ try {
         'add' => $ports->fillCart->add($id, $arguments[0], 1),
         'add-after-reading' => $addRightAfterTheRunningReading($id, $arguments[0]),
         'read' => $read($id),
-        'order' => (new PlaceOrder($ports->orders, $ports->cartsToOrder, $ports->references, $events, $ports->transaction, $ports->clock))($id, (int) $arguments[0], (int) $arguments[1])->reference,
-        'cancel' => (new CancelOrder($ports->orders, $events, $ports->transaction, $ports->clock))($id),
+        'order' => ($ports->placeOrder)($id, (int) $arguments[0], (int) $arguments[1])->reference,
+        'cancel' => ($ports->cancelOrder)($id),
         'release' => ($ports->releaseStock)($id),
         'reservation' => $ports->transaction->run(static fn () => $ports->reservations->find($id)?->status()),
         default => throw new InvalidArgumentException("Action inconnue : $action"),

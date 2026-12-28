@@ -18,6 +18,8 @@ final class SchemaTest extends KernelTestCase
         'cart.cart', 'cart.cart_line', 'cart.promo_code', 'cart.three_for_two',
         'catalog.product',
         'ordering.purchase', 'ordering.purchase_line',
+        // La file n'appartient à aucun contexte.
+        'public.messenger_messages',
         'stock.reservation', 'stock.stock_item',
     ];
 
@@ -45,6 +47,7 @@ final class SchemaTest extends KernelTestCase
         self::assertSame(self::TABLES, $this->tables());
 
         $this->migrateTo('first');
+        self::assertSame([], $this->tables());
         self::assertSame([], $this->connection->fetchFirstColumn("SELECT schema_name FROM information_schema.schemata WHERE schema_name IN ('cart', 'catalog', 'ordering', 'stock')"));
 
         $this->migrateTo('latest');
@@ -88,7 +91,7 @@ final class SchemaTest extends KernelTestCase
     {
         return $this->connection->fetchFirstColumn(<<<'SQL'
             SELECT table_schema || '.' || table_name FROM information_schema.tables
-            WHERE table_schema IN ('cart', 'catalog', 'ordering', 'stock') ORDER BY table_schema, table_name
+            WHERE table_schema IN ('cart', 'catalog', 'ordering', 'public', 'stock') AND table_name <> 'doctrine_migration_versions' ORDER BY table_schema, table_name
             SQL);
     }
 

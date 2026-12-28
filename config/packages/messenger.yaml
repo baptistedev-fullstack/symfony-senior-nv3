@@ -1,23 +1,45 @@
 # yaml-language-server: $schema=../schema.json
 messenger:
-    # Uncomment this (and the failed transport below) to send failed messages to this transport for later handling.
-    # failure_transport: failed
+    # Un message qui échoue après ses nouvelles tentatives est conservé dans « failed » au lieu d'être perdu.
+    failure_transport: failed
+
+    buses:
+        # Un seul bus : les cas d'usage s'appellent directement, seuls les événements passent d'un contexte à l'autre.
+        event.bus:
+            messages:
+                - App\Ordering\Contract\OrderPlaced
+                - App\Ordering\Contract\OrderCancelled
+                - App\Stock\Contract\StockReserved
+                - App\Stock\Contract\StockRefused
+            # Tout ce que fait un handler, message envoyé compris, est gardé ensemble, ou pas du tout.
+            middleware: [doctrine_transaction]
 
     transports:
-        # https://symfony.com/doc/current/messenger.html#transport-configuration
-        # async: '%env(MESSENGER_TRANSPORT_DSN)%'
-        # failed:
-        #     dsn: 'doctrine://default?queue_name=failed'
-        #     sign: true
-        sync: 'sync://'
+        # Écrit ici et non dans une variable d'environnement : la file doit rester dans la base des commandes,
+        # sinon un message pourrait partir sans sa commande.
+        # auto_setup=0 : la table messenger_messages vient d'une migration, jamais d'une création au vol.
+        # Le message d'un worker tué est repris après 60 s, par un worker inactif qui regarde la file toutes les 10 s.
+        async:
+            dsn: 'doctrine://default?auto_setup=0&redeliver_timeout=60&get_notify_timeout=10000'
+            # Nouvelles tentatives après 1, 3, 9, 27 et 81 s, à 10 % près.
+            retry_strategy:
+                max_retries: 5
+                delay: 1000
+                multiplier: 3
+        failed:
+            dsn: 'doctrine://default?queue_name=failed&auto_setup=0'
+            # Sans « sign: true » : après un changement d'APP_SECRET, Messenger refuserait la signature des messages
+            # gardés et les supprimerait. Ils ne contiennent que des identifiants et des quantités.
+            # Par défaut, un message rejoué ici est supprimé après trois nouvelles tentatives. Avec ce nombre, il y reste
+            # jusqu'à sa réussite ou à « messenger:failed:remove ».
+            retry_strategy:
+                max_retries: 1000000
+                delay: 60000
+                multiplier: 1
 
+    # Nommés un par un : « App\Ordering\Contract\* » enverrait aussi toute autre classe du contrat.
     routing:
-        # Route your messages to the transports
-        # 'App\Message\YourMessage': async
-
-# when@test:
-#    messenger:
-#        transports:
-#            # replace with your transport name here (e.g., my_transport: 'in-memory://')
-#            # For more Messenger testing tools, see https://github.com/zenstruck/messenger-test
-#            async: 'in-memory://'
+        'App\Ordering\Contract\OrderPlaced': async
+        'App\Ordering\Contract\OrderCancelled': async
+        'App\Stock\Contract\StockReserved': async
+        'App\Stock\Contract\StockRefused': async

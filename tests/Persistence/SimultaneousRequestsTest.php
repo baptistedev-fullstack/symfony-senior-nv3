@@ -3,6 +3,7 @@
 namespace App\Tests\Persistence;
 
 use App\Catalog\Domain\Product;
+use App\Ordering\Contract\OrderCancelled;
 use App\Ordering\Domain\Order;
 use App\Ordering\Domain\OrderLine;
 use App\Ordering\Domain\OrderStatus;
@@ -11,6 +12,7 @@ use App\Shared\Money;
 use App\Stock\Domain\Reservation;
 use App\Stock\Domain\ReservationStatus;
 use App\Stock\Domain\StockItem;
+use App\Tests\Support\DrainsQueue;
 use App\Tests\Support\Race\RaceTestCase;
 use DAMA\DoctrineTestBundle\PHPUnit\SkipDatabaseRollback;
 use PHPUnit\Framework\Attributes\TestWith;
@@ -18,6 +20,8 @@ use PHPUnit\Framework\Attributes\TestWith;
 #[SkipDatabaseRollback]
 final class SimultaneousRequestsTest extends RaceTestCase
 {
+    use DrainsQueue;
+
     private const CART = '7f1c3c1e-6a53-4a8e-9a55-1f0d0f3b0001';
     private const ORDER = '0192f000-0000-7000-8000-000000000001';
 
@@ -132,6 +136,8 @@ final class SimultaneousRequestsTest extends RaceTestCase
 
         self::assertEqualsCanonicalizing([null, NotCancellable::class], [$people[0]->answer(), $people[1]->answer()]);
         self::assertSame(OrderStatus::Cancelled, $this->ports->orders->byReference('C-0001')?->status());
+        self::assertEquals([new OrderCancelled(self::ORDER)], self::queued());
+        self::drain();
         $this->assertTheCupsAreBack();
     }
 
