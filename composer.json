@@ -1,29 +1,65 @@
 {
     "type": "project",
-    "license": "proprietary",
+    "license": "MIT",
     "minimum-stability": "stable",
     "prefer-stable": true,
     "require": {
-        "php": ">=8.4",
+        "php": ">=8.5.14",
+        "ext-bcmath": "*",
         "ext-ctype": "*",
         "ext-iconv": "*",
+        "ext-intl": "*",
+        "ext-mbstring": "*",
+        "doctrine/doctrine-bundle": "^3.4",
+        "doctrine/doctrine-migrations-bundle": "^4.0",
+        "doctrine/orm": "^3.8",
+        "symfony/clock": "8.2.*",
         "symfony/console": "8.2.*",
+        "symfony/doctrine-messenger": "8.2.*",
         "symfony/dotenv": "8.2.*",
         "symfony/flex": "^2",
         "symfony/framework-bundle": "8.2.*",
+        "symfony/messenger": "8.2.*",
+        "symfony/monolog-bundle": "^4.1",
         "symfony/runtime": "8.2.*",
-        "symfony/yaml": "8.2.*"
+        "symfony/security-csrf": "8.2.*",
+        "symfony/translation": "8.2.*",
+        "symfony/twig-bundle": "8.2.*",
+        "symfony/uid": "8.2.*",
+        "symfony/validator": "8.2.*",
+        "symfony/yaml": "8.2.*",
+        "twig/extra-bundle": "^3.32",
+        "twig/intl-extra": "^3.32"
     },
     "require-dev": {
+        "dama/doctrine-test-bundle": "^8.8",
+        "deptrac/deptrac": "^4.7",
+        "friendsofphp/php-cs-fixer": "^3.95",
+        "infection/infection": "^0.35.16",
+        "phpstan/extension-installer": "^1.4",
+        "phpstan/phpstan": "^2.4",
+        "phpstan/phpstan-doctrine": "^2.1",
+        "phpstan/phpstan-symfony": "^2.1",
+        "phpunit/phpunit": "^13.5",
+        "symfony/browser-kit": "8.2.*",
+        "symfony/css-selector": "8.2.*",
+        "symfony/maker-bundle": "^1.68",
+        "symfony/phpunit-bridge": "^8.2",
+        "symfony/process": "8.2.*"
     },
     "config": {
         "allow-plugins": {
             "php-http/discovery": true,
             "symfony/flex": true,
-            "symfony/runtime": true
+            "symfony/runtime": true,
+            "phpstan/extension-installer": true,
+            "infection/extension-installer": true
         },
         "bump-after-update": true,
-        "sort-packages": true
+        "sort-packages": true,
+        "platform": {
+            "php": "8.5.14"
+        }
     },
     "autoload": {
         "psr-4": {
@@ -57,6 +93,29 @@
         ],
         "post-update-cmd": [
             "@auto-scripts"
+        ],
+        "test:domaine": "phpunit -c phpunit.domain.xml",
+        "test:base": [
+            "@php bin/console doctrine:database:create --env=test --if-not-exists",
+            "@php bin/console doctrine:migrations:migrate --env=test --no-interaction --allow-no-migration",
+            "@php bin/console doctrine:schema:validate --env=test"
+        ],
+        "test": [
+            "@test:base @no_additional_args",
+            "phpunit"
+        ],
+        "architecture": "deptrac analyse --no-cache --no-progress --fail-on-uncovered --report-uncovered",
+        "mutation": [
+            "infection --configuration=infection/domaine.json5 --threads=4 --no-progress --show-mutations=max",
+            "infection --configuration=infection/infection.json5 --threads=4 --no-progress --show-mutations=max"
+        ],
+        "qualite": [
+            "php-cs-fixer check --diff",
+            "@php bin/console lint:yaml config --parse-tags",
+            "@php bin/console lint:container",
+            "@php bin/console lint:container --env=test",
+            "phpstan analyse --no-progress --memory-limit=512M",
+            "@architecture"
         ]
     },
     "conflict": {
@@ -65,7 +124,10 @@
     "extra": {
         "symfony": {
             "allow-contrib": false,
-            "require": "8.2.*"
+            "require": "8.2.*",
+            "docker": "false"
         }
-    }
+    },
+    "name": "baptistedev-fullstack/symfony-senior-nv3",
+    "description": "Formation Symfony 8.2, Senior Nv3 : une petite boutique en DDD"
 }

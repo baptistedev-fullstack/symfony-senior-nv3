@@ -1,0 +1,20 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Votre panier a changé{% endblock %}
+
+{% block body %}
+    <h1>Votre panier a changé</h1>
+
+    <p class="error" role="alert">{{ error }}</p>
+
+    {{ include('ordering/_content.html.twig', {lines: cart.lines, discount: cart.discount, total: cart.total}) }}
+
+    <form method="post" action="{{ path('app_order_place') }}">
+        <input type="hidden" name="_token" value="{{ csrf_token('submit') }}">
+        <input type="hidden" name="cart" value="{{ cartId }}">
+        <input type="hidden" name="version" value="{{ cart.version }}">
+        <input type="hidden" name="total" value="{{ cart.total.cents }}">
+        <button type="submit">Commander</button>
+    </form>
+    <p><a href="{{ path('app_cart') }}">Revoir le panier</a></p>
+{% endblock %}

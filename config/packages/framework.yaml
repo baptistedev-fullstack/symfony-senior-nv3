@@ -3,12 +3,16 @@
 framework:
     secret: '%env(APP_SECRET)%'
 
-    # Note that the session will be started ONLY if you read or write from it.
-    session:
-        isolate_attributes: true
+    # Ni session ni compte : « session » reste absente.
 
-    #esi: true
-    #fragments: true
+    # Tout autre hôte reçoit 400. Sans cela, un site malveillant qui fait pointer son nom vers 127.0.0.1 lirait les
+    # paniers et commanderait : son Origin serait identique à l'hôte, et la protection CSRF ne verrait rien.
+    # Les deux adresses locales servent au développement et au contrôle de santé.
+    trusted_hosts: ['%env(host_pattern:DEFAULT_URI)%', '^127\.0\.0\.1$', '^localhost$']
+
+    # Lus derrière un proxy déclaré seulement. Jamais x-forwarded-host : Symfony le contrôlerait à la place de Host, et
+    # une page piégée peut l'écrire elle-même.
+    trusted_headers: [x-forwarded-for, x-forwarded-port, x-forwarded-proto]
 
 when@test:
     framework:

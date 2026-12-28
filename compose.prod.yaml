@@ -1,0 +1,96 @@
+# L'image de production, utilisable sans les sources : docker compose -f compose.prod.yaml up -d
+#
+# À passer par l'environnement :
+#   APP_SECRET               obligatoire, 32 octets au moins : openssl rand -hex 32 ;
+#   POSTGRES_PASSWORD        obligatoire, lettres et chiffres : openssl rand -hex 24. Il est repris tel quel dans l'adresse
+#                            de la base ; avec un caractère spécial, donnez aussi PROD_DATABASE_URL, où il est encodé ;
+#   SITE_URL                 l'adresse publique, http://127.0.0.1:8080 par défaut ;
+#   SYMFONY_TRUSTED_PROXIES  obligatoire si SITE_URL est en https : l'adresse ou le sous-réseau exact du proxy, qui doit
+#                            remplacer les en-têtes X-Forwarded-* reçus du visiteur, et transmettre l'en-tête Host tel
+#                            quel : tout autre hôte que celui de SITE_URL est refusé, et X-Forwarded-Host est ignoré ;
+#   APP_PORT, IMAGE, FRANKENPHP_CONFIG  facultatives.
+# PROD_DATABASE_URL et SITE_URL, et non DATABASE_URL et DEFAULT_URI : Compose lit le .env du dépôt, qui contient
+# celles du développement.
+name: senior-nv3-prod
+
+x-image: &image
+  image: "${IMAGE:-ghcr.io/baptistedev-fullstack/symfony-senior-nv3:latest}"
+  environment:
+    APP_SECRET: "${APP_SECRET:?APP_SECRET est obligatoire, par exemple openssl rand -hex 32}"
+    DATABASE_URL: "${PROD_DATABASE_URL:-postgresql://app:${POSTGRES_PASSWORD}@database:5432/app?serverVersion=16&charset=utf8}"
+    DEFAULT_URI: "${SITE_URL:-http://127.0.0.1:${APP_PORT:-8080}}"
+    # Sans valeur ici : absente du conteneur si la machine ne la définit pas.
+    SYMFONY_TRUSTED_PROXIES:
+    # « - » et non « :- » : vide, elle choisit le mode classique.
+    FRANKENPHP_CONFIG: "${FRANKENPHP_CONFIG-worker ./public/index.php}"
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  # Les seuls dossiers où l'application écrit : en mémoire, et à l'utilisateur de l'image.
+  tmpfs:
+    - /tmp:mode=1777,size=64m
+    - /data:uid=10001,gid=10001,size=16m
+    - /config:uid=10001,gid=10001,size=16m
+    - /app/var/cache/prod/pools:uid=10001,gid=10001,mode=700,size=32m
+
+services:
+  database:
+    # postgres:16-alpine
+    image: postgres@sha256:20edbde7749f822887a1a022ad526fde0a47d6b2be9a8364433605cf65099416
+    restart: unless-stopped
+    # Une erreur garde son message, sans la requête ni la ligne refusée : elles portent la référence d'une commande.
+    command: ["postgres", "-c", "log_min_error_statement=panic", "-c", "log_error_verbosity=terse"]
+    environment:
+      POSTGRES_DB: app
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?POSTGRES_PASSWORD est obligatoire}"
+    healthcheck:
+      # Par le réseau : par le socket, la base répondrait pendant son initialisation, avant d'ouvrir son port.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-d", "app", "-U", "app"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+    volumes:
+      - database_data:/var/lib/postgresql/data
+
+  # Une seule fois, avant le site et le worker, jamais à leur démarrage : deux conteneurs migreraient en même temps.
+  migrate:
+    <<: *image
+    command: ["php", "bin/console", "doctrine:migrations:migrate", "--no-interaction"]
+    restart: "no"
+    depends_on:
+      database:
+        condition: service_healthy
+
+  app:
+    <<: *image
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${APP_PORT:-8080}:8080"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  # Réserve le stock et répond aux commandes. Il s'arrête de lui-même chaque heure, ou au-delà de 96 Mo, et Docker le
+  # relance : un processus PHP qui vit longtemps ne garde ainsi rien indéfiniment. À 128 Mo, PHP s'arrêterait sur une
+  # erreur. Jamais « --no-reset » : après une erreur SQL, il ne pourrait plus rien enregistrer.
+  worker:
+    <<: *image
+    command: ["php", "bin/console", "messenger:consume", "async", "--time-limit=3600", "--memory-limit=96M"]
+    restart: unless-stopped
+    # Le temps de finir la réservation en cours. Sans valeur, le délai dépend de la machine.
+    stop_grace_period: 30s
+    # À la place du contrôle de l'image, qui interroge le port 8080 : l'application démarre et lit la file.
+    healthcheck:
+      test: ["CMD", "php", "bin/console", "messenger:stats", "async"]
+      interval: 30s
+      timeout: 10s
+      start_period: 20s
+      start_interval: 1s
+      retries: 3
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+volumes:
+  database_data:

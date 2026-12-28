@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- Les tests de phpunit.domain.xml, vus depuis ce dossier. -->
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="../vendor/phpunit/phpunit/phpunit.xsd"
+         failOnDeprecation="true"
+         failOnNotice="true"
+         failOnWarning="true"
+         failOnRisky="true"
+         bootstrap="../vendor/autoload.php"
+         cacheDirectory="../.phpunit.domain.cache"
+>
+    <testsuites>
+        <testsuite name="domaine">
+            <directory>../tests/Shared</directory>
+            <directory>../tests/Catalog/Domain</directory>
+            <directory>../tests/Cart/Domain</directory>
+            <directory>../tests/Ordering/Domain</directory>
+            <directory>../tests/Stock/Domain</directory>
+            <directory>../tests/Isolation</directory>
+        </testsuite>
+        <testsuite name="application">
+            <directory>../tests/Catalog/Application</directory>
+            <directory>../tests/Cart/Application</directory>
+            <directory>../tests/Ordering/Application</directory>
+            <directory>../tests/Stock/Application</directory>
+        </testsuite>
+    </testsuites>
+
+    <source>
+        <include>
+            <directory>../src/Shared</directory>
+            <directory>../src/Catalog/Domain</directory>
+            <directory>../src/Cart/Domain</directory>
+            <directory>../src/Ordering/Domain</directory>
+            <directory>../src/Stock/Domain</directory>
+            <directory>../src/Catalog/Application</directory>
+            <directory>../src/Cart/Application</directory>
+            <directory>../src/Ordering/Application</directory>
+            <directory>../src/Stock/Application</directory>
+        </include>
+    </source>
+</phpunit>

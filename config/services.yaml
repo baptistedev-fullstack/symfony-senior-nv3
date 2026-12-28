@@ -18,6 +18,20 @@ services:
     # this creates a service per class whose id is the fully-qualified class name
     App\:
         resource: '../src/'
+        # Le métier et les contrats ne sont pas faits de services : leurs objets naissent dans le code.
+        exclude: '../src/{Shared,*/Domain,*/Contract}/'
+
+    # Les ports déclarés hors des dossiers ci-dessus. Pour les autres, Symfony trouve seul leur unique adaptateur.
+    App\Shared\Transaction: '@App\Platform\DoctrineTransaction'
+    App\Catalog\Contract\PublishedPrices: '@App\Catalog\Infrastructure\DoctrinePublishedPrices'
+    App\Cart\Contract\QuotedCarts: '@App\Cart\Infrastructure\PublishedCarts'
 
     # add more service definitions when explicit configuration is needed
     # please note that last definitions always *replace* previous ones
+
+when@test:
+    services:
+        # Les ports et les cas d'usage tels que l'application les branche, pour les tests.
+        App\Tests\Support\Ports: { autowire: true, public: true }
+        # Les tests lisent ici tout ce qui part au journal.
+        Monolog\Handler\TestHandler: { public: true }
