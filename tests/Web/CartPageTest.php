@@ -189,7 +189,7 @@ final class CartPageTest extends ShopWebTestCase
         $this->addToCart('BOITE', '4');
         $this->post('/panier/code', ['code' => 'BIENVENUE']);
 
-        self::mockTime('2028-05-11 12:00:00 UTC');
+        self::mockTime('2100-05-11 12:00:00 UTC');
         $this->client->getCookieJar()->set(new Cookie('cart', (string) $this->cartCookie()));
         $this->client->request('GET', '/panier');
 
@@ -343,6 +343,6 @@ final class CartPageTest extends ShopWebTestCase
             self::ports()->products->add(Product::list('BILLE', 'Bille', Money::ofCents(16)));
             self::ports()->promotions->replaceThreeForTwo(ThreeForTwo::on(['BILLE']));
         });
-        (self::ports()->addPromoCode)('PEU', Percentage::of(new Number(1)), Money::ofCents(0), new \DateTimeImmutable('2028-01-01'));
+        (self::ports()->addPromoCode)('PEU', Percentage::of(new Number(1)), Money::ofCents(0), new \DateTimeImmutable('2100-01-01'));
     }
 }

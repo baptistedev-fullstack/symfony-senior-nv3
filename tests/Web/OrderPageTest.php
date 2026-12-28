@@ -231,7 +231,7 @@ final class OrderPageTest extends ShopWebTestCase
         self::assertStringContainsString('en attente', $this->page());
 
         self::drain();
-        self::mockTime('2027-05-11 12:32:08 UTC');
+        self::mockTime('2099-05-11 12:32:08 UTC');
         $this->client->request('GET', $address);
         self::assertSelectorNotExists('button');
         self::assertStringContainsString("L'annulation n'est plus possible", $this->page());

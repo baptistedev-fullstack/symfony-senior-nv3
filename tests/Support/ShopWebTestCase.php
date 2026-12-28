@@ -32,8 +32,8 @@ abstract class ShopWebTestCase extends WebTestCase
 
     protected function setUp(): void
     {
-        // Après la date réelle : le navigateur de test jetterait sinon le cookie comme périmé.
-        self::mockTime('2027-05-10 12:32:07 UTC');
+        // Loin après la date réelle : le navigateur de test la compare à celle du cookie, et le jetterait comme périmé.
+        self::mockTime('2099-05-10 12:32:07 UTC');
         $this->client = self::createClient();
 
         $install = (new Application(self::$kernel ?? self::bootKernel()))->find('app:shop:install');
