@@ -78,6 +78,7 @@ final class ReservationTest extends TestCase
         yield 'sans article' => ['commande', [], ReservationStatus::Accepted, []];
         yield 'quantité nulle' => ['commande', ['TASSE' => 0], ReservationStatus::Accepted, []];
         yield 'onze exemplaires' => ['commande', ['THEIERE' => 1, 'TASSE' => 11], ReservationStatus::Accepted, []];
+        yield 'référence vide' => ['commande', ['TASSE' => 2, '' => 1], ReservationStatus::Accepted, []];
         yield 'refusée sans manque' => ['commande', ['TASSE' => 2], ReservationStatus::Refused, []];
         yield 'acceptée avec un manque' => ['commande', ['TASSE' => 2], ReservationStatus::Accepted, $shortages];
         yield 'rendue avec un manque' => ['commande', ['TASSE' => 2], ReservationStatus::Released, $shortages];
@@ -92,6 +93,83 @@ final class ReservationTest extends TestCase
     {
         $this->expectException(\InvalidArgumentException::class);
         Reservation::restore($orderId, $quantities, $status, $shortages);
+    }
+
+    /** @return iterable<string, array{string, array<string, int>, list<Shortage>}> */
+    public static function impossibleAnswers(): iterable
+    {
+        $wanted = ['TASSE' => 2, 'THEIERE' => 1];
+        $missing = new Shortage('TASSE', 2, 1);
+
+        yield 'sans commande' => ['', $wanted, [$missing]];
+        yield 'référence vide' => ['commande', ['TASSE' => 2, '' => 1], [$missing]];
+        yield 'quantité nulle' => ['commande', ['TASSE' => 2, 'THEIERE' => 0], [$missing]];
+        yield 'onze exemplaires' => ['commande', ['TASSE' => 2, 'THEIERE' => 11], [$missing]];
+        yield 'aucun manque' => ['commande', $wanted, []];
+        yield 'article absent de la demande' => ['commande', $wanted, [new Shortage('LAMPE', 9, 0)]];
+        yield 'plus que la quantité demandée' => ['commande', $wanted, [new Shortage('TASSE', 3, 1)]];
+        yield 'moins que la quantité demandée' => ['commande', $wanted, [new Shortage('TASSE', 1, 0)]];
+        yield 'quantité d’un autre article' => ['commande', $wanted, [new Shortage('THEIERE', 2, 1)]];
+        yield 'même article deux fois' => ['commande', $wanted, [$missing, new Shortage('TASSE', 2, 0)]];
+        yield 'un vrai manque, puis un étranger' => ['commande', $wanted, [$missing, new Shortage('LAMPE', 1, 0)]];
+    }
+
+    /**
+     * @param array<string, int> $quantities
+     * @param list<Shortage>     $shortages
+     */
+    #[DataProvider('impossibleAnswers')]
+    public function testARefusalAnswersTheRequest(string $orderId, array $quantities, array $shortages): void
+    {
+        foreach ([
+            static fn (): Reservation => Reservation::refused($orderId, $quantities, $shortages),
+            static fn (): Reservation => Reservation::restore($orderId, $quantities, ReservationStatus::Refused, $shortages),
+        ] as $forge) {
+            try {
+                $forge();
+                self::fail('InvalidArgumentException attendue');
+            } catch (\InvalidArgumentException) {
+                $this->addToAssertionCount(1);
+            }
+        }
+    }
+
+    /** @param array<string, int> $quantities */
+    #[TestWith(['', ['TASSE' => 1]])]
+    #[TestWith(['commande', []])]
+    #[TestWith(['commande', ['' => 1]])]
+    #[TestWith(['commande', ['TASSE' => 0]])]
+    #[TestWith(['commande', ['TASSE' => 11]])]
+    public function testAnImpossibleRequestCannotBeAccepted(string $orderId, array $quantities): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        Reservation::accepted($orderId, $quantities);
+    }
+
+    public function testEveryItemMayBeMissing(): void
+    {
+        $shortages = [new Shortage('THEIERE', 1, 0), new Shortage('TASSE', 2, 1)];
+
+        self::assertSame($shortages, Reservation::refused('commande', ['TASSE' => 2, 'THEIERE' => 1], $shortages)->shortages());
+    }
+
+    /** Une référence PHP gardée sur une case d'un tableau permettrait de changer la réservation sans passer par elle. */
+    public function testTheCallerKeepsNoHoldOnAReservation(): void
+    {
+        $quantity = 2;
+        $quantities = ['TASSE' => &$quantity];
+        $shortage = $missing = new Shortage('TASSE', 2, 1);
+        $shortages = [&$shortage];
+
+        $refused = Reservation::refused('commande', $quantities, $shortages);
+        $event = new StockWasRefused('commande', $shortages);
+        $quantity = 999;
+        $shortage = new Shortage('LAMPE', 9, 0);
+
+        self::assertSame(['TASSE' => 2], $refused->quantities());
+        self::assertSame([$missing], $refused->shortages());
+        self::assertSame([$missing], $event->shortages);
+        self::assertEquals([$event], $refused->pullEvents());
     }
 
     public function testAReservationHoldsUpToTenOfEachProduct(): void
@@ -122,6 +200,7 @@ final class ReservationTest extends TestCase
             static fn (): object => new StockWasReserved(''),
             static fn (): object => new StockWasRefused('', [new Shortage('TASSE', 1, 0)]),
             static fn (): object => new StockWasRefused('commande', []),
+            static fn (): object => new StockWasRefused('commande', [new Shortage('TASSE', 1, 0), new Shortage('TASSE', 1, 0)]),
         ] as $label => $forge) {
             try {
                 $forge();

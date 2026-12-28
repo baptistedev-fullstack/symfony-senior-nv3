@@ -124,10 +124,27 @@ final class PricingTest extends TestCase
     /** @param list<string> $refs */
     #[TestWith([[]])]
     #[TestWith([['A1', 'A1']])]
+    #[TestWith([['A1', '']])]
     public function testAThreeForTwoNeedsDistinctProducts(array $refs): void
     {
         $this->expectException(\InvalidArgumentException::class);
         ThreeForTwo::on($refs);
+    }
+
+    public function testTheCallerKeepsNoHoldOnAnOfferOrAQuote(): void
+    {
+        $ref = 'A1';
+        $refs = [&$ref];
+        $threeForTwo = ThreeForTwo::on($refs);
+        $line = $kept = new QuoteLine('TASSE', 'Tasse', Money::ofCents(800), 1);
+        $lines = [&$line];
+        $quote = new Quote(1, $lines, null, null, CodeStatus::None, null);
+
+        $ref = '';
+        $line = new QuoteLine('THEIERE', 'Théière', Money::ofCents(3000), 1);
+
+        self::assertSame(['A1'], $threeForTwo->refs);
+        self::assertSame([$kept], $quote->lines);
     }
 
     #[TestWith(['', 'Tasse', 800])]
@@ -139,12 +156,15 @@ final class PricingTest extends TestCase
         new Offer($ref, $name, Money::ofCents($cents));
     }
 
-    #[TestWith([0])]
-    #[TestWith([11])]
-    public function testAQuoteLineHoldsOneToTenItems(int $quantity): void
+    #[TestWith(['TASSE', 'Tasse', 800, 0])]
+    #[TestWith(['TASSE', 'Tasse', 800, 11])]
+    #[TestWith(['', 'Tasse', 800, 1])]
+    #[TestWith(['TASSE', '', 800, 1])]
+    #[TestWith(['TASSE', 'Tasse', 0, 1])]
+    public function testAnInvalidQuoteLineCannotBeBuilt(string $ref, string $name, int $cents, int $quantity): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        new QuoteLine('TASSE', 'Tasse', Money::ofCents(800), $quantity);
+        new QuoteLine($ref, $name, Money::ofCents($cents), $quantity);
     }
 
     public function testADiscountIsNeverZero(): void
@@ -156,6 +176,7 @@ final class PricingTest extends TestCase
     public function testOneCentIsAPriceAndADiscount(): void
     {
         self::assertSame(1, (new Offer('BILLE', 'Bille', Money::ofCents(1)))->price->cents);
+        self::assertSame(1, (new QuoteLine('BILLE', 'Bille', Money::ofCents(1), 1))->total->cents);
         self::assertSame(1, (new Discount(DiscountKind::Code, Money::ofCents(1)))->amount->cents);
     }
 
@@ -194,6 +215,45 @@ final class PricingTest extends TestCase
         $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage('état du code');
         new Quote(1, [], null, 'BIENVENUE', $status, null === $gain ? null : Money::ofCents($gain), null === $minimum ? null : Money::ofCents($minimum));
+    }
+
+    /** @return iterable<string, array{?string, CodeStatus, ?int, ?Discount}> le code, son état, son gain et la remise */
+    public static function incoherentQuotes(): iterable
+    {
+        $offer = new Discount(DiscountKind::ThreeForTwo, Money::ofCents(100));
+        $code = new Discount(DiscountKind::Code, Money::ofCents(100));
+
+        yield 'un état sans code' => [null, CodeStatus::Expired, null, null];
+        yield 'remise du code, sans code' => [null, CodeStatus::None, null, $code];
+        yield 'remise d’un code expiré' => ['ETE', CodeStatus::Expired, null, $code];
+        yield 'remise d’un code sous le minimum' => ['ETE', CodeStatus::BelowMinimum, null, $code];
+        yield 'code appliqué, remise de l’offre' => ['ETE', CodeStatus::Applied, 100, $offer];
+        yield 'code appliqué, autre montant' => ['ETE', CodeStatus::Applied, 99, $code];
+        yield 'code appliqué, aucune remise' => ['ETE', CodeStatus::Applied, 100, null];
+        yield 'code battu, remise du code' => ['ETE', CodeStatus::Beaten, 50, $code];
+        yield 'code battu, mais plus fort' => ['ETE', CodeStatus::Beaten, 101, $offer];
+    }
+
+    /** La remise annoncée est celle que l'état du code explique. */
+    #[DataProvider('incoherentQuotes')]
+    public function testTheDiscountIsTheOneTheCodeStatusExplains(?string $code, CodeStatus $status, ?int $gain, ?Discount $discount): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('état du code');
+        new Quote(1, [new QuoteLine('TASSE', 'Tasse', Money::ofCents(800), 1)], $discount, $code, $status, null === $gain ? null : Money::ofCents($gain), Money::ofCents(0));
+    }
+
+    public function testAQuoteHasAVersionAndOneLinePerProduct(): void
+    {
+        $line = new QuoteLine('TASSE', 'Tasse', Money::ofCents(800), 1);
+        foreach ([[0, [$line]], [1, [$line, $line]]] as [$version, $lines]) {
+            try {
+                new Quote($version, $lines, null, null, CodeStatus::None, null);
+                self::fail('InvalidArgumentException attendue');
+            } catch (\InvalidArgumentException) {
+                $this->addToAssertionCount(1);
+            }
+        }
     }
 
     public function testADiscountNeverExceedsTheSubtotal(): void

@@ -18,7 +18,13 @@ final class Order
 {
     private const CANCELLATION_DELAY = 'PT24H';
 
+    /** @var list<OrderLine> */
+    public readonly array $lines;
+
     private readonly Money $total;
+
+    /** @var list<Shortage> */
+    private array $shortages;
 
     /** @var list<object> */
     private array $events = [];
@@ -31,12 +37,15 @@ final class Order
         public readonly string $id,
         public readonly string $reference,
         public readonly string $cartId,
-        public readonly array $lines,
+        array $lines,
         public readonly ?AppliedDiscount $discount,
         public readonly \DateTimeImmutable $placedAt,
         private OrderStatus $status,
-        private array $shortages,
+        array $shortages,
     ) {
+        if ('' === $id || '' === $reference || '' === $cartId) {
+            throw new CorruptedOrder('Une commande a un identifiant, une référence et un panier.');
+        }
         if ([] === $lines) {
             throw new CorruptedOrder('Une commande a au moins une ligne.');
         }
@@ -55,6 +64,9 @@ final class Order
             throw new CorruptedOrder('Seule une commande refusée a des manques, et elle en a toujours.');
         }
 
+        // Recopiées : une référence PHP gardée par l'appelant changerait la commande sans passer par elle.
+        $this->lines = array_map(static fn (OrderLine $line): OrderLine => $line, $lines);
+        $this->shortages = $this->shortagesOfLines($shortages);
         $this->total = null === $discount ? $subtotal : $subtotal->minus($discount->amount);
     }
 
@@ -108,6 +120,7 @@ final class Order
         if ([] === $shortages) {
             throw new \InvalidArgumentException('Un refus dit ce qui manque.');
         }
+        $shortages = $this->shortagesOfLines($shortages);
         if (OrderStatus::Refused === $this->status) {
             return;
         }
@@ -169,5 +182,27 @@ final class Order
         $this->events = [];
 
         return $events;
+    }
+
+    /**
+     * Un manque désigne un produit commandé, avec la quantité commandée, et une seule fois.
+     *
+     * @param list<Shortage> $shortages
+     *
+     * @return list<Shortage>
+     */
+    private function shortagesOfLines(array $shortages): array
+    {
+        $ordered = array_column($this->lines, 'quantity', 'ref');
+        $checked = [];
+        foreach ($shortages as $shortage) {
+            if (($ordered[$shortage->ref] ?? null) !== $shortage->wanted) {
+                throw new CorruptedOrder('Un manque ne correspond pas à la commande.');
+            }
+            unset($ordered[$shortage->ref]);
+            $checked[] = $shortage;
+        }
+
+        return $checked;
     }
 }

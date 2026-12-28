@@ -34,6 +34,7 @@ Quatre contextes : `Catalog`, `Cart`, `Ordering`, `Stock`. Chacun a les mêmes d
 | `Infrastructure/` | Web, console, Doctrine, file | Son contexte, `Shared`, `Platform`, les bibliothèques, et les contrats permis par la carte |
 
 - [deptrac.yaml](deptrac.yaml) vérifie ces règles. N'y ajoutez pas d'exception : un besoin nouveau passe par un `Contract`.
+- Un contexte ne nomme ni la table, ni le gabarit d'un autre, même dans une chaîne : [ContextBoundariesTest](tests/Architecture/ContextBoundariesTest.php) le vérifie. Un lien ou un formulaire vers la page d'un autre contexte est permis.
 - Une flèche de plus entre deux contextes est une décision d'architecture. Demandez avant de l'ajouter.
 - Un contrat ne contient que des chaînes, des entiers, des tableaux et ses propres classes. `Money` n'y entre pas.
 - `src/Shared/` contient `Money` et trois outils, et aucune règle d'un contexte.

@@ -45,7 +45,8 @@ final class RandomCartTest extends TestCase
 
             for ($step = 0; $step < 30; ++$step) {
                 $where = "SEED=$seed, suite $sequence, geste $step";
-                $ref = 'P'.$random->getInt(1, $last);
+                // Parfois sans référence : une erreur du code, que le panier refuse aussi.
+                $ref = 0 === $random->getInt(0, 20) ? '' : 'P'.$random->getInt(1, $last);
                 $quantity = $random->getInt(0, 11);
                 $before = [$cart->quantities(), $cart->code(), $cart->version()];
 
@@ -59,15 +60,17 @@ final class RandomCartTest extends TestCase
                     };
                     $changed = [$before[0], $before[1]] !== [$cart->quantities(), $cart->code()];
                     self::assertSame($before[2] + ($changed ? 1 : 0), $cart->version(), $where);
-                } catch (Refusal $refusal) {
+                } catch (Refusal|\InvalidArgumentException $refusal) {
                     $refused[$refusal::class] = true;
                     self::assertSame($before, [$cart->quantities(), $cart->code(), $cart->version()], $where);
                 }
 
                 self::assertLessThanOrEqual(20, \count($cart->quantities()), $where);
-                foreach ($cart->quantities() as $wanted) {
-                    self::assertTrue($wanted >= 1 && $wanted <= 10, $where);
+                foreach ($cart->quantities() as $kept => $wanted) {
+                    self::assertTrue('' !== $kept && $wanted >= 1 && $wanted <= 10, $where);
                 }
+                // Ce que le panier est devenu doit pouvoir se relire depuis la base.
+                self::assertEquals($cart, Cart::restore($cart->id, $cart->quantities(), $cart->code(), $cart->version()), $where);
 
                 $quote = (new Pricing())->quote($cart, $offers, null === $cart->code() ? null : $code, $threeForTwo, $today);
                 $discount = $quote->discount->amount->cents ?? 0;
@@ -76,7 +79,7 @@ final class RandomCartTest extends TestCase
             }
         }
 
-        // Des suites qui n'atteindraient aucune limite ne prouveraient rien : quantité, nombre de produits, code.
-        self::assertCount(3, $refused, "SEED=$seed : ".implode(', ', array_keys($refused)));
+        // Des suites qui n'atteindraient aucune limite ne prouveraient rien : quantité, nombre de produits, code, référence.
+        self::assertCount(4, $refused, "SEED=$seed : ".implode(', ', array_keys($refused)));
     }
 }

@@ -13,15 +13,35 @@ final class Cart
 {
     private const MAX_PRODUCTS = 20;
 
+    /** @var array<string, int> */
+    private array $quantities = [];
+
     /**
      * @param array<string, int> $quantities
      */
     private function __construct(
         public readonly string $id,
-        private array $quantities,
+        array $quantities,
         private ?string $code,
         private int $version,
     ) {
+        if ('' === $id) {
+            throw new \InvalidArgumentException('Un panier a un identifiant.');
+        }
+        if (\count($quantities) > self::MAX_PRODUCTS) {
+            throw new TooManyProducts();
+        }
+        // Recopiées une à une : une référence PHP gardée par l'appelant changerait le panier sans passer par lui.
+        foreach ($quantities as $ref => $quantity) {
+            self::assertRef($ref);
+            $this->quantities[$ref] = Quantity::of($quantity)->value;
+        }
+        if (null !== $code) {
+            PromoCode::assertNormalized($code);
+        }
+        if ($version < 1) {
+            throw new \InvalidArgumentException('La version d\'un panier commence à 1.');
+        }
     }
 
     public static function start(string $id): self
@@ -34,24 +54,12 @@ final class Cart
      */
     public static function restore(string $id, array $quantities, ?string $code, int $version): self
     {
-        foreach ($quantities as $quantity) {
-            Quantity::of($quantity);
-        }
-        if (\count($quantities) > self::MAX_PRODUCTS) {
-            throw new TooManyProducts();
-        }
-        if (null !== $code) {
-            PromoCode::assertNormalized($code);
-        }
-        if ($version < 1) {
-            throw new \InvalidArgumentException('La version d\'un panier commence à 1.');
-        }
-
         return new self($id, $quantities, $code, $version);
     }
 
     public function add(string $ref, Quantity $quantity): void
     {
+        self::assertRef($ref);
         $total = Quantity::of(($this->quantities[$ref] ?? 0) + $quantity->value);
         if (!isset($this->quantities[$ref]) && \count($this->quantities) >= self::MAX_PRODUCTS) {
             throw new TooManyProducts();
@@ -115,6 +123,13 @@ final class Cart
     public function isEmpty(): bool
     {
         return [] === $this->quantities;
+    }
+
+    private static function assertRef(string $ref): void
+    {
+        if ('' === $ref) {
+            throw new \InvalidArgumentException('Un produit du panier a une référence.');
+        }
     }
 
     private function replaceCode(?string $code): void

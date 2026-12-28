@@ -9,6 +9,9 @@ use App\Shared\Money;
  */
 final readonly class Quote
 {
+    /** @var list<QuoteLine> */
+    public array $lines;
+
     public Money $subtotal;
 
     public Money $total;
@@ -21,18 +24,32 @@ final readonly class Quote
      */
     public function __construct(
         public int $cartVersion,
-        public array $lines,
+        array $lines,
         public ?Discount $discount,
         public ?string $code,
         public CodeStatus $codeStatus,
         public ?Money $codeDiscount,
         public ?Money $codeMinimum = null,
     ) {
-        // Ce que la page annonce pour chaque état du code doit être là.
-        $hasGain = CodeStatus::Applied === $codeStatus || CodeStatus::Beaten === $codeStatus;
-        if ($hasGain !== (null !== $codeDiscount)
-            || (CodeStatus::BelowMinimum === $codeStatus && null === $codeMinimum)
-            || (CodeStatus::Beaten === $codeStatus && null === $discount)) {
+        if ($cartVersion < 1) {
+            throw new \InvalidArgumentException('La version d\'un panier commence à 1.');
+        }
+        // Recopiées : une référence PHP gardée par l'appelant changerait les lignes sans changer le total.
+        $this->lines = array_map(static fn (QuoteLine $line): QuoteLine => $line, $lines);
+        if (\count(array_column($lines, 'ref', 'ref')) !== \count($lines)) {
+            throw new \InvalidArgumentException('Un produit tient sur une seule ligne.');
+        }
+        // Ce que la page annonce pour chaque état du code doit être là, et la remise doit être celle que cet état explique.
+        $gain = $codeDiscount?->cents;
+        $fromCode = DiscountKind::Code === $discount?->kind;
+        $coherent = match ($codeStatus) {
+            CodeStatus::None, CodeStatus::Expired => null === $gain && !$fromCode,
+            CodeStatus::BelowMinimum => null === $gain && !$fromCode && null !== $codeMinimum,
+            // Un gain arrondi à 0 centime ne donne aucune remise.
+            CodeStatus::Applied => null !== $gain && $gain === ($discount->amount->cents ?? 0) && (null === $discount || $fromCode),
+            CodeStatus::Beaten => null !== $gain && null !== $discount && !$fromCode && $gain <= $discount->amount->cents,
+        };
+        if (!$coherent || (null === $code && CodeStatus::None !== $codeStatus)) {
             throw new \InvalidArgumentException('Le devis ne correspond pas à l\'état du code.');
         }
 

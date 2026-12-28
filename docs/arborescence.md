@@ -337,6 +337,7 @@ Avec Symfony et la vraie base :
 | Fichier | Rôle |
 |---|---|
 | [Architecture/LayersTest.php](../tests/Architecture/LayersTest.php) | Chaque classe a une couche |
+| [Architecture/ContextBoundariesTest.php](../tests/Architecture/ContextBoundariesTest.php) | Aucun contexte ne nomme la table ou le gabarit d'un autre |
 | [Architecture/EntryPointsTest.php](../tests/Architecture/EntryPointsTest.php) | Une page ou une commande passe par un cas d'usage |
 | [Architecture/RefusalMessagesTest.php](../tests/Architecture/RefusalMessagesTest.php) | Chaque refus a son texte |
 | [Persistence/SchemaTest.php](../tests/Persistence/SchemaTest.php) | Pas de lien entre schémas, et des contraintes actives |

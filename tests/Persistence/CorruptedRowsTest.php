@@ -48,16 +48,28 @@ final class CorruptedRowsTest extends KernelTestCase
         yield 'total faux' => ['UPDATE ordering.purchase SET total_cents = 1', CorruptedOrder::class];
         yield 'commande sans ligne' => ['DELETE FROM ordering.purchase_line', CorruptedOrder::class];
         yield 'commande refusée sans manque' => ["UPDATE ordering.purchase SET status = 'refused'", CorruptedOrder::class];
+        yield 'commande sans référence' => ["UPDATE ordering.purchase SET reference = ''", CorruptedOrder::class];
+        yield 'commande refusée pour un autre article' => [self::refused('ordering.purchase', '{"ref": "LAMPE", "wanted": 9, "available": 1}'), CorruptedOrder::class];
+        yield 'commande refusée pour une autre quantité' => [self::refused('ordering.purchase', '{"ref": "TASSE", "wanted": 9, "available": 1}'), CorruptedOrder::class];
+        yield 'commande refusée deux fois pour le même article' => [self::refused('ordering.purchase', '{"ref": "TASSE", "wanted": 2, "available": 1}, {"ref": "TASSE", "wanted": 2, "available": 1}'), CorruptedOrder::class];
+        yield 'ligne sans référence' => ["UPDATE ordering.purchase_line SET ref = ''", \InvalidArgumentException::class];
         yield 'ligne gratuite' => ['ALTER TABLE ordering.purchase_line DROP CONSTRAINT purchase_line_cents; UPDATE ordering.purchase_line SET cents = 0', \InvalidArgumentException::class];
         yield 'prix nul' => ['ALTER TABLE catalog.product DROP CONSTRAINT product_cents; UPDATE catalog.product SET cents = 0', InvalidPrice::class];
         yield 'onze exemplaires' => ['ALTER TABLE cart.cart_line DROP CONSTRAINT cart_line_quantity; UPDATE cart.cart_line SET quantity = 11', InvalidQuantity::class];
+        yield 'produit du panier sans référence' => ["UPDATE cart.cart_line SET ref = ''", \InvalidArgumentException::class];
         yield 'code en minuscules' => ["UPDATE cart.cart SET code = 'abc'", InvalidCode::class];
         yield 'version nulle' => ['ALTER TABLE cart.cart DROP CONSTRAINT cart_version; UPDATE cart.cart SET version = 0', \InvalidArgumentException::class];
         yield 'pourcentage trop haut' => ['ALTER TABLE cart.promo_code DROP CONSTRAINT promo_code_percentage; UPDATE cart.promo_code SET percentage = 60', InvalidPercentage::class];
         yield 'offre sans produit' => ["UPDATE cart.three_for_two SET refs = '[]'", \InvalidArgumentException::class];
+        yield 'offre sur une référence vide' => ["UPDATE cart.three_for_two SET refs = '[\"TASSE\", \"\"]'", \InvalidArgumentException::class];
         yield 'stock négatif' => ['ALTER TABLE stock.stock_item DROP CONSTRAINT stock_item_available; UPDATE stock.stock_item SET available = -1', \InvalidArgumentException::class];
         yield 'réservation de zéro exemplaire' => ["UPDATE stock.reservation SET quantities = '{\"TASSE\": 0}'", \InvalidArgumentException::class];
         yield 'réservation de onze exemplaires' => ["UPDATE stock.reservation SET quantities = '{\"TASSE\": 11}'", \InvalidArgumentException::class];
+        yield 'réservation de deux exemplaires et demi' => ["UPDATE stock.reservation SET quantities = '{\"TASSE\": 2.5}'", \InvalidArgumentException::class];
+        yield 'réservation sans référence' => ["UPDATE stock.reservation SET quantities = '{\"\": 2}'", \InvalidArgumentException::class];
+        yield 'réservation refusée pour un autre article' => [self::refused('stock.reservation', '{"ref": "LAMPE", "wanted": 9, "available": 1}'), \InvalidArgumentException::class];
+        yield 'réservation refusée pour une autre quantité' => [self::refused('stock.reservation', '{"ref": "TASSE", "wanted": 9, "available": 1}'), \InvalidArgumentException::class];
+        yield 'réservation refusée deux fois pour le même article' => [self::refused('stock.reservation', '{"ref": "TASSE", "wanted": 2, "available": 1}, {"ref": "TASSE", "wanted": 2, "available": 1}'), \InvalidArgumentException::class];
         yield 'réservation refusée sans manque' => ["UPDATE stock.reservation SET status = 'refused'", \InvalidArgumentException::class];
     }
 
@@ -71,6 +83,21 @@ final class CorruptedRowsTest extends KernelTestCase
 
         $this->expectException($exception);
         $this->readEverything();
+    }
+
+    /** Un refus cohérent se relit : les lignes refusées ci-dessus n'échouent donc que par leurs manques. */
+    public function testACoherentRefusalIsRead(): void
+    {
+        foreach (['ordering.purchase', 'stock.reservation'] as $table) {
+            self::getContainer()->get(Connection::class)->executeStatement(self::refused($table, '{"ref": "TASSE", "wanted": 2, "available": 1}'));
+        }
+
+        $this->readEverything();
+    }
+
+    private static function refused(string $table, string $shortages): string
+    {
+        return "UPDATE $table SET status = 'refused', shortages = '[$shortages]'";
     }
 
     private function fillEveryTable(): void
@@ -101,7 +128,7 @@ final class CorruptedRowsTest extends KernelTestCase
             self::assertNotNull($this->ports->carts->find(self::CART));
             self::assertNotNull($this->ports->promotions->code('BIENVENUE'));
             self::assertNotNull($this->ports->promotions->threeForTwo());
-            self::assertNotNull($this->ports->orders->byReference('C-0001'));
+            self::assertNotNull($this->ports->orders->getForChange(self::ORDER));
             self::assertCount(1, $this->ports->stockItems->getForChange(['TASSE']));
             self::assertNotNull($this->ports->reservations->find(self::ORDER));
         });

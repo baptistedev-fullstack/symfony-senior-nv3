@@ -21,8 +21,10 @@ final readonly class ThreeForTwo
      */
     public static function on(array $refs): self
     {
-        if ([] === $refs || \count(array_unique($refs)) !== \count($refs)) {
-            throw new \InvalidArgumentException('Une offre « 3 pour 2 » liste au moins un produit, sans doublon.');
+        // Recopiées : une référence PHP gardée par l'appelant changerait l'offre sans passer par elle.
+        $refs = array_map(static fn (string $ref): string => $ref, $refs);
+        if ([] === $refs || \in_array('', $refs, true) || \count(array_unique($refs)) !== \count($refs)) {
+            throw new \InvalidArgumentException('Une offre « 3 pour 2 » liste au moins un produit, sans doublon ni référence vide.');
         }
 
         return new self($refs);

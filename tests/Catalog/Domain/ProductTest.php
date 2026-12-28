@@ -70,8 +70,14 @@ final class ProductTest extends TestCase
     #[TestWith(['1A'])]
     public function testAMalformedRefIsRefused(string $ref): void
     {
-        $this->expectException(InvalidRef::class);
-        Product::list($ref, 'Théière', Money::ofCents(3000));
+        foreach ([Product::list(...), Product::restore(...)] as $forge) {
+            try {
+                $forge($ref, 'Théière', Money::ofCents(3000));
+                self::fail('InvalidRef attendu');
+            } catch (InvalidRef) {
+                $this->addToAssertionCount(1);
+            }
+        }
     }
 
     #[TestWith(['AB'])]
@@ -90,8 +96,14 @@ final class ProductTest extends TestCase
     #[TestWith([" Tasse\xff "])]
     public function testAMalformedNameIsRefused(string $name): void
     {
-        $this->expectException(InvalidName::class);
-        Product::restore('THEIERE', $name, Money::ofCents(3000));
+        foreach ([Product::list(...), Product::restore(...)] as $forge) {
+            try {
+                $forge('THEIERE', $name, Money::ofCents(3000));
+                self::fail('InvalidName attendu');
+            } catch (InvalidName) {
+                $this->addToAssertionCount(1);
+            }
+        }
     }
 
     public function testNameLimitsCountCharactersNotBytes(): void

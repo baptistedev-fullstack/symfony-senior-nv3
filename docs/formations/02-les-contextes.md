@@ -39,7 +39,7 @@ Il y a deux façons de se parler :
 - **La lecture directe** (trait plein). Le Panier a besoin du prix tout de suite, pour l'afficher. Il le demande et attend la réponse.
 - **L'événement** (pointillés). La Commande annonce « j'ai été passée » et n'attend pas. Le Stock répond plus tard, par un autre événement. S'il est arrêté, on peut quand même commander ([fiche 7](07-de-la-commande-au-stock.md)).
 
-Ce qui n'est **pas** sur la carte compte autant. Le Panier ne connaît pas le Stock : c'est pourquoi il n'annonce pas une rupture. Le Catalogue ne connaît personne.
+Ce qui n'est **pas** sur la carte compte autant. Le Panier ne connaît pas le Stock : c'est pourquoi il n'annonce pas une rupture. Le Catalogue ne lit rien chez personne : il ne connaît qu'une adresse, celle du bouton « Ajouter au panier ».
 
 ## Le contrat, une porte étroite
 
@@ -92,7 +92,18 @@ Le dernier mot, `CatalogContract`, est la flèche du Catalogue vers le Panier. I
 
 La base suit la même frontière : un schéma PostgreSQL par contexte, sans clé étrangère de l'un à l'autre ([base-de-donnees.md](../base-de-donnees.md#pas-de-lien-entre-deux-schémas)).
 
-**Ce que Deptrac ne voit pas** : une requête SQL qui lirait la table d'un autre contexte. Pour lui, c'est une chaîne de caractères. Seule la relecture l'attrape.
+**Ce que Deptrac ne voit pas** : ce qui est écrit dans une chaîne de caractères. Une requête SQL pourrait lire ou modifier la table d'un autre contexte, une page pourrait afficher le gabarit du voisin, et Deptrac ne dirait rien. Un test prend donc le relais, [ContextBoundariesTest](../../tests/Architecture/ContextBoundariesTest.php) :
+
+| Une classe d'un contexte, ou son gabarit… | Qui le refuse |
+|---|---|
+| utilise une classe d'un autre contexte, hors de ce que la carte permet | Deptrac |
+| écrit dans une chaîne la table (`cart.cart_line`), le gabarit ou la classe d'un autre | Le test |
+| déclare à Doctrine une table hors de son schéma | Le test |
+| inclut le gabarit d'un autre | Le test |
+
+**Ce qu'aucun des deux ne voit** : un nom fabriqué pendant l'exécution, comme `'cart.'.$table`, ou une table écrite sans son schéma après un changement de `search_path`, le réglage de PostgreSQL qui dit où chercher. Là, il reste la relecture.
+
+**Ce qui est permis** : un lien ou un formulaire vers la page d'un autre contexte. La page des produits envoie son formulaire au Panier, et la page du panier envoie le sien à la Commande. Ces pages ne connaissent que le nom d'une route, c'est-à-dire une adresse.
 
 ## À essayer
 
@@ -103,6 +114,15 @@ bash tests/verifier-architecture.sh
 ```
 
 [Ce script](../../tests/verifier-architecture.sh) copie le code, y écrit cinq fautes l'une après l'autre, et vérifie que Deptrac les refuse. Sans cet essai, une règle mal écrite laisserait tout passer en silence.
+
+Pour l'autre moitié, remplacez `ordering/order.html.twig` par `cart/cart.html.twig` dans `src/Ordering/Infrastructure/Web/OrderController.php`, puis :
+
+```bash
+docker compose run --rm app vendor/bin/phpunit --filter ContextBoundariesTest
+git restore src
+```
+
+Le test échoue et nomme le gabarit étranger. Deptrac, lui, ne verrait rien.
 
 ## À retenir
 

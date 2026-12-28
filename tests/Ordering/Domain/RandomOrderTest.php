@@ -4,6 +4,7 @@ namespace App\Tests\Ordering\Domain;
 
 use App\Ordering\Domain\AppliedDiscount;
 use App\Ordering\Domain\ContradictoryAnswer;
+use App\Ordering\Domain\CorruptedOrder;
 use App\Ordering\Domain\Event\OrderWasCancelled;
 use App\Ordering\Domain\Order;
 use App\Ordering\Domain\OrderLine;
@@ -46,11 +47,20 @@ final class RandomOrderTest extends TestCase
                 // Jusqu'à deux jours après : de part et d'autre du délai.
                 $now = $placedAt->modify('+'.$random->getInt(0, 48).' hours');
                 $before = [$order->status(), $order->shortages()];
+                $line = $lines[$random->getInt(0, \count($lines) - 1)];
+                $missing = new Shortage($line->ref, $line->quantity, $random->getInt(0, $line->quantity - 1));
+                // Une réponse sur quatre ne correspond pas à la commande : autre article, autre quantité, ou manque répété.
+                $answer = match ($random->getInt(0, 11)) {
+                    0 => [new Shortage('ABSENT', 1, 0)],
+                    1 => [new Shortage($line->ref, $line->quantity + 1, 0)],
+                    2 => [$missing, $missing],
+                    default => [$missing],
+                };
 
                 try {
                     match ($random->getInt(0, 2)) {
                         0 => $order->confirm(),
-                        1 => $order->refuse([new Shortage('P1', 1 + $step, 0)]),
+                        1 => $order->refuse($answer),
                         2 => $order->cancel($now),
                     };
                     // Un état ne change qu'en avançant : en attente, puis réponse, puis peut-être annulation.
@@ -63,7 +73,7 @@ final class RandomOrderTest extends TestCase
                     } else {
                         self::assertSame($before[1], $order->shortages(), $where);
                     }
-                } catch (ContradictoryAnswer|NotCancellable|CancellationTooLate $refusal) {
+                } catch (ContradictoryAnswer|CorruptedOrder|NotCancellable|CancellationTooLate $refusal) {
                     $refused[$refusal::class] = true;
                     self::assertSame($before, [$order->status(), $order->shortages()], $where);
                     self::assertSame([], (clone $order)->pullEvents(), $where);
@@ -83,7 +93,7 @@ final class RandomOrderTest extends TestCase
         }
 
         // Des suites qui n'atteindraient pas tout ne prouveraient rien.
-        self::assertCount(3, $refused, "SEED=$seed : ".implode(', ', array_keys($refused)));
+        self::assertCount(4, $refused, "SEED=$seed : ".implode(', ', array_keys($refused)));
         self::assertCount(4, $reached, "SEED=$seed : ".implode(', ', array_keys($reached)));
     }
 }

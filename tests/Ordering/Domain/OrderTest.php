@@ -98,8 +98,8 @@ final class OrderTest extends TestCase
         try {
             match ($action) {
                 'confirm' => $order->confirm(),
-                // D'autres manques que ceux déjà notés : un doublon ne doit pas les remplacer.
-                'refuse' => $order->refuse([new Shortage('TASSE', 9, 0)]),
+                // Un autre disponible que celui déjà noté : un doublon ne doit pas le remplacer.
+                'refuse' => $order->refuse([new Shortage('TASSE', 2, 0)]),
                 'cancel' => $order->cancel(self::at(self::PLACED_AT)),
                 default => self::fail("Action inconnue : $action"),
             };
@@ -131,6 +131,96 @@ final class OrderTest extends TestCase
         } catch (\InvalidArgumentException) {
             self::assertSame(OrderStatus::Pending, $order->status());
         }
+    }
+
+    /** @return iterable<string, array{list<Shortage>}> des manques qui ne sont pas ceux d'une commande de 2 tasses et 1 théière */
+    public static function foreignShortages(): iterable
+    {
+        yield 'article absent de la commande' => [[new Shortage('LAMPE', 9, 0)]];
+        yield 'plus que la quantité commandée' => [[new Shortage('TASSE', 3, 1)]];
+        yield 'moins que la quantité commandée' => [[new Shortage('TASSE', 1, 0)]];
+        yield 'quantité d’un autre article' => [[new Shortage('THEIERE', 2, 1)]];
+        yield 'même article deux fois' => [[new Shortage('TASSE', 2, 1), new Shortage('TASSE', 2, 0)]];
+        yield 'un vrai manque, puis un étranger' => [[new Shortage('TASSE', 2, 1), new Shortage('LAMPE', 1, 0)]];
+    }
+
+    /** @param list<Shortage> $shortages */
+    #[DataProvider('foreignShortages')]
+    public function testAShortageBelongsToTheOrder(array $shortages): void
+    {
+        $known = [new Shortage('THEIERE', 1, 0)];
+
+        foreach ([[self::restored(OrderStatus::Pending, []), []], [self::restored(OrderStatus::Refused, $known), $known]] as [$order, $before]) {
+            $status = $order->status();
+            try {
+                $order->refuse($shortages);
+                self::fail('CorruptedOrder attendu');
+            } catch (CorruptedOrder) {
+                self::assertSame($status, $order->status());
+                self::assertSame($before, $order->shortages());
+                self::assertSame([], $order->pullEvents());
+            }
+        }
+
+        $this->expectException(CorruptedOrder::class);
+        self::restored(OrderStatus::Refused, $shortages);
+    }
+
+    /** @param list<Shortage> $shortages */
+    private static function restored(OrderStatus $status, array $shortages): Order
+    {
+        return Order::restore('id', 'C-1', 'panier', [self::line(quantity: 2), self::line('THEIERE')], null, self::at(self::PLACED_AT), Money::ofCents(2400), $status, $shortages);
+    }
+
+    public function testEveryLineMayBeMissing(): void
+    {
+        $order = Order::place('id', 'C-1', 'panier', [self::line(quantity: 2), self::line('THEIERE')], null, self::at(self::PLACED_AT));
+        $shortages = [new Shortage('THEIERE', 1, 0), new Shortage('TASSE', 2, 1)];
+
+        $order->refuse($shortages);
+
+        self::assertSame($shortages, $order->shortages());
+    }
+
+    #[TestWith(['', 'C-1', 'panier'])]
+    #[TestWith(['id', '', 'panier'])]
+    #[TestWith(['id', 'C-1', ''])]
+    public function testAnOrderHasAnIdentifierAReferenceAndACart(string $id, string $reference, string $cartId): void
+    {
+        foreach ([
+            static fn (): Order => Order::place($id, $reference, $cartId, [self::line()], null, self::at(self::PLACED_AT)),
+            static fn (): Order => Order::restore($id, $reference, $cartId, [self::line()], null, self::at(self::PLACED_AT), Money::ofCents(800), OrderStatus::Pending, []),
+        ] as $forge) {
+            try {
+                $forge();
+                self::fail('CorruptedOrder attendu');
+            } catch (CorruptedOrder) {
+                $this->addToAssertionCount(1);
+            }
+        }
+    }
+
+    /** Une référence PHP gardée sur une case d'un tableau permettrait de changer la commande sans passer par elle. */
+    public function testTheCallerKeepsNoHoldOnAnOrder(): void
+    {
+        $line = $bought = self::line(quantity: 2);
+        $lines = [&$line];
+        $shortage = $missing = new Shortage('TASSE', 2, 1);
+        $shortages = [&$shortage];
+
+        $placed = Order::place('id', 'C-1', 'panier', $lines, null, self::at(self::PLACED_AT));
+        $placed->refuse($shortages);
+        $event = new OrderWasPlaced('id', $lines);
+        $restored = Order::restore('id', 'C-1', 'panier', $lines, null, self::at(self::PLACED_AT), Money::ofCents(1600), OrderStatus::Refused, $shortages);
+        $line = self::line('LAMPE');
+        $shortage = new Shortage('LAMPE', 9, 0);
+
+        foreach ([$placed, $restored] as $order) {
+            self::assertSame([$bought], $order->lines);
+            self::assertSame([$missing], $order->shortages());
+        }
+        self::assertSame([$bought], $event->lines);
+        self::assertEquals([$event], $placed->pullEvents());
     }
 
     public function testALateDuplicateAnswerKeepsTheOrderCancelled(): void
@@ -276,6 +366,7 @@ final class OrderTest extends TestCase
         foreach ([
             static fn (): object => new OrderWasPlaced('', [self::line()]),
             static fn (): object => new OrderWasPlaced('id', []),
+            static fn (): object => new OrderWasPlaced('id', [self::line(), self::line()]),
             static fn (): object => new OrderWasCancelled(''),
         ] as $label => $forge) {
             try {
@@ -289,9 +380,9 @@ final class OrderTest extends TestCase
 
     private static function order(OrderStatus $status): Order
     {
-        $shortages = OrderStatus::Refused === $status ? [new Shortage('TASSE', 1, 0)] : [];
+        $shortages = OrderStatus::Refused === $status ? [new Shortage('TASSE', 2, 1)] : [];
 
-        return Order::restore('id', 'C-1', 'panier', [self::line()], null, self::at(self::PLACED_AT), Money::ofCents(800), $status, $shortages);
+        return Order::restore('id', 'C-1', 'panier', [self::line(quantity: 2)], null, self::at(self::PLACED_AT), Money::ofCents(1600), $status, $shortages);
     }
 
     private static function line(string $ref = 'TASSE', int $cents = 800, int $quantity = 1): OrderLine

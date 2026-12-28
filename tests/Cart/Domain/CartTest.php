@@ -39,6 +39,43 @@ final class CartTest extends TestCase
         self::assertSame(1, $cart->version());
     }
 
+    public function testACartWithoutIdentifierIsRefused(): void
+    {
+        foreach ([static fn (): Cart => Cart::start(''), static fn (): Cart => Cart::restore('', [], null, 1)] as $label => $forge) {
+            try {
+                $forge();
+                self::fail("Panier $label accepté");
+            } catch (\InvalidArgumentException) {
+                $this->addToAssertionCount(1);
+            }
+        }
+    }
+
+    public function testAddingWithoutAReferenceChangesNothing(): void
+    {
+        $cart = Cart::start('id');
+
+        try {
+            $cart->add('', Quantity::of(1));
+            self::fail('InvalidArgumentException attendue');
+        } catch (\InvalidArgumentException) {
+            self::assertSame([], $cart->quantities());
+            self::assertSame(1, $cart->version());
+        }
+    }
+
+    /** Une référence PHP gardée sur une case du tableau permettrait de changer le panier sans passer par lui. */
+    public function testTheCallerKeepsNoHoldOnARestoredCart(): void
+    {
+        $quantity = 2;
+        $quantities = ['TASSE' => &$quantity];
+        $cart = Cart::restore('id', $quantities, null, 1);
+
+        $quantity = 999;
+
+        self::assertSame(['TASSE' => 2], $cart->quantities());
+    }
+
     public function testAddingTheSameProductAddsUp(): void
     {
         $cart = Cart::start('id');
@@ -154,6 +191,7 @@ final class CartTest extends TestCase
     {
         $twentyOne = array_fill_keys(array_map(static fn (int $i): string => "P$i", range(1, 21)), 1);
 
+        yield 'référence vide' => [['TASSE' => 1, '' => 1], null, 1, \InvalidArgumentException::class];
         yield 'quantité nulle' => [['TASSE' => 0], null, 1, InvalidQuantity::class];
         yield 'onze exemplaires' => [['TASSE' => 11], null, 1, InvalidQuantity::class];
         yield 'vingt et un produits' => [$twentyOne, null, 1, TooManyProducts::class];

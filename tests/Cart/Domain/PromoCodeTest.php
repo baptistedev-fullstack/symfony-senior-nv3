@@ -45,6 +45,12 @@ final class PromoCodeTest extends TestCase
         PromoCode::normalize($typed);
     }
 
+    public function testAMalformedCodeCannotBeCreated(): void
+    {
+        $this->expectException(InvalidCode::class);
+        $this->create('BIEN VENUE', '2026-12-31');
+    }
+
     public function testTheLastDayStillCounts(): void
     {
         $code = $this->create('BIENVENUE', '2026-12-31');
@@ -55,7 +61,7 @@ final class PromoCodeTest extends TestCase
 
     public function testACodeCanBeCreatedOnItsLastDay(): void
     {
-        self::assertSame('2026-12-28', $this->create('BIENVENUE', '2026-12-28')->lastDay->format('Y-m-d'));
+        self::assertSame('2026-12-28 00:00', $this->create('BIENVENUE', '2026-12-28 15:30')->lastDay->format('Y-m-d H:i'));
     }
 
     public function testACodeAlreadyExpiredCannotBeCreated(): void

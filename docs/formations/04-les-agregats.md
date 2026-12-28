@@ -9,6 +9,7 @@ Un **agrégat** est un objet, ou un petit groupe d'objets, qui garde ses invaria
 ```php
 public function add(string $ref, Quantity $quantity): void
 {
+    self::assertRef($ref);
     $total = Quantity::of(($this->quantities[$ref] ?? 0) + $quantity->value);
     if (!isset($this->quantities[$ref]) && \count($this->quantities) >= self::MAX_PRODUCTS) {
         throw new TooManyProducts();
@@ -19,7 +20,7 @@ public function add(string $ref, Quantity $quantity): void
 }
 ```
 
-Deux détails comptent. La règle est vérifiée **avant** de changer quoi que ce soit : un refus laisse le panier intact. Et le tableau `$quantities` est privé : pour ajouter, il n'y a que cette porte.
+Deux détails comptent. Chaque règle est vérifiée **avant** de changer quoi que ce soit : un refus laisse le panier intact. Et le tableau `$quantities` est privé : pour ajouter, il n'y a que cette porte.
 
 Les sept agrégats de la boutique :
 
@@ -28,10 +29,12 @@ Les sept agrégats de la boutique :
 | [Product](../../src/Catalog/Domain/Product.php) | Une référence, un nom et un prix acceptables |
 | [Cart](../../src/Cart/Domain/Cart.php) | 20 produits au plus, de 1 à 10 exemplaires chacun |
 | [PromoCode](../../src/Cart/Domain/PromoCode.php) | Un code lisible, un pourcentage et un dernier jour |
-| [ThreeForTwo](../../src/Cart/Domain/ThreeForTwo.php) | Une offre qui porte sur au moins un produit, sans doublon |
-| [Order](../../src/Ordering/Domain/Order.php) | Un total égal aux lignes moins la remise, un état qui avance dans un seul sens |
+| [ThreeForTwo](../../src/Cart/Domain/ThreeForTwo.php) | Une offre qui porte sur au moins un produit, sans doublon ni référence vide |
+| [Order](../../src/Ordering/Domain/Order.php) | Un total égal aux lignes moins la remise, un état qui avance dans un seul sens, et des manques qui sont ceux de ses lignes |
 | [StockItem](../../src/Stock/Domain/StockItem.php) | Un nombre d'exemplaires qui n'est pas négatif |
-| [Reservation](../../src/Stock/Domain/Reservation.php) | Une seule réponse, et des articles rendus une seule fois |
+| [Reservation](../../src/Stock/Domain/Reservation.php) | Une seule réponse, des manques qui sont ceux des articles demandés, et des articles rendus une seule fois |
+
+« Des manques qui sont ceux de ses lignes » : une commande de deux tasses peut être refusée parce qu'il manque des tasses, avec « 2 demandées ». Elle ne peut pas l'être pour une lampe, ni pour neuf tasses, ni deux fois pour la même tasse. Le Stock ne répond jamais cela, mais `Order` ne lui fait pas confiance : elle vérifie elle-même, à chaque refus.
 
 ## Les états d'une commande
 
@@ -89,7 +92,7 @@ Le prix de l'exception est réel : plusieurs lignes verrouillées ensemble, donc
 
 Un agrégat a deux portes d'entrée. Une fabrique au nom du métier crée un objet neuf : `Order::place()`. `restore()` relit un objet enregistré.
 
-`restore()` **revérifie les invariants**. Si une ligne a été changée à la main en SQL et que le total ne correspond plus, la relecture échoue au lieu d'afficher un montant faux. [CorruptedRowsTest](../../tests/Persistence/CorruptedRowsTest.php) abîme de vraies lignes et le vérifie. PostgreSQL ajoute sa propre barrière, avec des contraintes `CHECK` ([base-de-donnees.md](../base-de-donnees.md#les-contraintes)).
+`restore()` **revérifie les invariants**. Ce sont les mêmes contrôles qu'à la création. Seule une règle qui dépend du jour, comme « le dernier jour d'un code n'est pas passé », ne vaut qu'à la création : sinon, un vieux code deviendrait illisible. Si une ligne a été changée à la main en SQL et que le total ne correspond plus, la relecture échoue au lieu d'afficher un montant faux. [CorruptedRowsTest](../../tests/Persistence/CorruptedRowsTest.php) abîme de vraies lignes et le vérifie. PostgreSQL ajoute sa propre barrière, avec des contraintes `CHECK` ([base-de-donnees.md](../base-de-donnees.md#les-contraintes)).
 
 ## Et Doctrine ?
 

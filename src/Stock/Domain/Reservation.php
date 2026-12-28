@@ -12,6 +12,12 @@ final class Reservation
 {
     private const MAX_QUANTITY = 10;
 
+    /** @var array<string, int> */
+    private readonly array $quantities;
+
+    /** @var list<Shortage> */
+    private readonly array $shortages;
+
     /** @var list<object> */
     private array $events = [];
 
@@ -21,16 +27,34 @@ final class Reservation
      */
     private function __construct(
         public readonly string $orderId,
-        private readonly array $quantities,
+        array $quantities,
         private ReservationStatus $status,
-        private readonly array $shortages,
+        array $shortages,
     ) {
-        if ('' === $orderId || [] === $quantities || min($quantities) < 1 || max($quantities) > self::MAX_QUANTITY) {
-            throw new \InvalidArgumentException('Une réservation désigne une commande et de 1 à '.self::MAX_QUANTITY.' exemplaires par produit.');
+        if ('' === $orderId || [] === $quantities) {
+            throw new \InvalidArgumentException('Une réservation désigne une commande et ses articles.');
+        }
+        // Recopiés un à un : une référence PHP gardée par l'appelant changerait la réservation sans passer par elle.
+        $wanted = $missing = [];
+        foreach ($quantities as $ref => $quantity) {
+            // Un vrai entier : la base garde ces quantités en JSON, qui accepterait 2,5.
+            if ('' === $ref || !\in_array($quantity, range(1, self::MAX_QUANTITY), true)) {
+                throw new \InvalidArgumentException('Un article réservé a une référence et de 1 à '.self::MAX_QUANTITY.' exemplaires.');
+            }
+            $wanted[$ref] = $quantity;
         }
         if ((ReservationStatus::Refused === $status) !== ([] !== $shortages)) {
             throw new \InvalidArgumentException('Seule une réservation refusée a des manques, et elle en a toujours.');
         }
+        foreach ($shortages as $shortage) {
+            if (($wanted[$shortage->ref] ?? null) !== $shortage->wanted || isset($missing[$shortage->ref])) {
+                throw new \InvalidArgumentException('Un manque désigne un article demandé, avec la quantité demandée, une seule fois.');
+            }
+            $missing[$shortage->ref] = $shortage;
+        }
+
+        $this->quantities = $wanted;
+        $this->shortages = array_values($missing);
     }
 
     /**

@@ -73,7 +73,7 @@ Le seuil est de 80 % de modifications détectées, dans [domaine.json5](../../in
 
 Deux familles de tests ne regardent pas ce que fait le code, mais sa forme :
 
-- [tests/Architecture/](../arborescence.md#tests--les-preuves) : chaque classe a sa couche, chaque refus a son texte, une page passe par un cas d'usage ;
+- [tests/Architecture/](../arborescence.md#tests--les-preuves) : chaque classe a sa couche, chaque refus a son texte, une page passe par un cas d'usage, aucun contexte ne nomme la table ou le gabarit d'un autre ;
 - [tests/Docs/](../arborescence.md#tests--les-preuves) : le glossaire, la carte et les extraits de ces fiches correspondent au code.
 
 ## Ce que ces tests ne prouvent pas

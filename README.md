@@ -25,7 +25,7 @@ Quatre affirmations, et leur preuve :
 
 | Affirmation | Preuve |
 |---|---|
-| Un contexte n'utilise d'un autre que son contrat publié | [verifier-architecture.sh](tests/verifier-architecture.sh) écrit cinq fautes, et Deptrac les refuse |
+| Un contexte n'utilise d'un autre que son contrat publié | [verifier-architecture.sh](tests/verifier-architecture.sh) écrit cinq fautes, et Deptrac les refuse. [ContextBoundariesTest](tests/Architecture/ContextBoundariesTest.php) refuse la table ou le gabarit d'un autre contexte |
 | Les règles se testent sans Symfony ni Doctrine | [NoFrameworkLoadedTest](tests/Isolation/NoFrameworkLoadedTest.php) vérifie qu'aucune de leurs classes n'est chargée |
 | Un article disponible n'est pas vendu deux fois | [verifier-charge.sh](tests/verifier-charge.sh) : 50 commandes en même temps pour 10 boîtes, donc 10 confirmées et 40 refusées |
 | Un worker tué ne perd aucune commande | [verifier-pannes.sh](tests/verifier-pannes.sh) tue un vrai worker, puis attend la reprise |
