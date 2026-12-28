@@ -69,6 +69,30 @@ final class LastItemRaceTest extends RaceTestCase
     }
 
     /**
+     * Le second attend l'article, puis voit la réservation du premier : ni erreur, ni nouvelle tentative.
+     */
+    public function testTwoWorkersOnTheSameOrder(): void
+    {
+        self::openShop(['TASSE' => 5]);
+        self::order(['TASSE' => 2]);
+        $this->sendTheQueueTwice();
+
+        $this->connection->beginTransaction();
+        $this->lockItem('TASSE');
+        $workers = [$this->startAWorker(), $this->startAWorker()];
+        $this->waitUntilBlocked(...$workers);
+        $this->connection->commit();
+
+        foreach ($workers as $worker) {
+            self::assertStringContainsString('was handled successfully', $worker->finish());
+        }
+        // Un seul message reste : la réponse, envoyée une fois.
+        self::assertEquals(new ShopState(['pending'], ['accepted'], ['TASSE' => 3], messages: 1), $this->state());
+        self::drain();
+        self::assertEquals(new ShopState(['confirmed'], ['accepted'], ['TASSE' => 3], messages: 0), $this->state());
+    }
+
+    /**
      * Le même message, reçu deux fois en même temps, sans aucun article à verrouiller : la clé unique refuse le second.
      * Doctrine ferme alors son EntityManager, et le worker concerné doit encore savoir enregistrer.
      */
@@ -77,7 +101,7 @@ final class LastItemRaceTest extends RaceTestCase
         self::openShop(['TASSE' => 5, 'BOL' => null]);
         self::order(['BOL' => 1]);
         $carts = [self::fillACart(['TASSE' => 1]), self::fillACart(['TASSE' => 1])];
-        $this->connection->executeStatement('INSERT INTO messenger_messages (body, headers, queue_name, created_at, available_at) SELECT body, headers, queue_name, created_at, available_at FROM messenger_messages');
+        $this->sendTheQueueTwice();
 
         $this->connection->beginTransaction();
         // Laisse chercher la réservation, mais pas l'ajouter.
@@ -103,6 +127,11 @@ final class LastItemRaceTest extends RaceTestCase
 
         self::drainRetries();
         self::assertEquals(new ShopState(['refused', 'confirmed', 'confirmed'], ['refused', 'accepted', 'accepted'], ['TASSE' => 3], messages: 0), $this->state());
+    }
+
+    private function sendTheQueueTwice(): void
+    {
+        $this->connection->executeStatement('INSERT INTO messenger_messages (body, headers, queue_name, created_at, available_at) SELECT body, headers, queue_name, created_at, available_at FROM messenger_messages');
     }
 
     private function lockItem(string $ref): void

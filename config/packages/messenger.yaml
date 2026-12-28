@@ -29,9 +29,11 @@ messenger:
         failed:
             dsn: 'doctrine://default?queue_name=failed&auto_setup=0'
             # Sans « sign: true » : après un changement d'APP_SECRET, Messenger refuserait la signature des messages
-            # gardés et les supprimerait. Ils ne contiennent que des identifiants et des quantités.
+            # gardés et les supprimerait. Ils ne contiennent que des identifiants, des quantités et leurs erreurs.
             # Par défaut, un message rejoué ici est supprimé après trois nouvelles tentatives. Avec ce nombre, il y reste
             # jusqu'à sa réussite ou à « messenger:failed:remove ».
+            # Aucun handler ne lance donc UnrecoverableMessageHandlingException : elle passe avant ce nombre, et le
+            # message rejoué serait supprimé.
             retry_strategy:
                 max_retries: 1000000
                 delay: 60000

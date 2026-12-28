@@ -112,7 +112,7 @@ final class FailureTest extends KernelTestCase
     }
 
     /**
-     * La réponse fausse ne deviendra jamais juste : elle est mise de côté dès le premier essai, pour être examinée.
+     * Rejouer une réponse fausse ne la rend pas juste, mais ne doit pas la perdre : quelqu'un doit pouvoir l'examiner.
      */
     public function testAContradictoryAnswerEndsInFailed(): void
     {
@@ -128,11 +128,14 @@ final class FailureTest extends KernelTestCase
             self::getContainer()->get(MessageBusInterface::class)->dispatch($answer);
         }
 
-        self::drain();
+        self::exhaustRetries();
+        $this->assertSetAside($answers, $before);
+        $firstIds = $this->failedIds();
 
-        self::assertSame([], self::queued());
-        self::assertEquals($answers, self::queued('failed'));
-        self::assertEquals(new ShopState($before->orders, $before->reservations, $before->stock, messages: 2), $this->state());
+        self::retryFailed();
+        $this->assertSetAside($answers, $before);
+        // Chaque échec réécrit le message sous un nouvel identifiant : ils ont bien été rejoués.
+        self::assertSame([], array_intersect($firstIds, $this->failedIds()));
         self::assertSame([], self::reload($confirmed)->shortages());
     }
 
@@ -142,17 +145,14 @@ final class FailureTest extends KernelTestCase
         $message = new OrderPlaced($order->id, ['TASSE' => 2]);
         // Le premier essai et ses cinq nouvelles tentatives.
         $this->transaction->failuresLeft = 6;
-        for ($retry = 0; $retry <= 5; ++$retry) {
-            self::assertEquals([$message], self::queued(), "avant la tentative $retry");
-            self::drainRetries();
-        }
+        self::exhaustRetries();
+        self::assertSame(0, $this->transaction->failuresLeft);
 
         self::assertSame([], self::queued());
         self::assertEquals([$message], self::queued('failed'));
         self::assertSame(OrderStatus::Pending, self::reload($order)->status());
 
-        $retry = new CommandTester(new Application(self::$kernel ?? self::bootKernel())->find('messenger:failed:retry'));
-        self::assertSame(0, $retry->execute(['--force' => true]), $retry->getDisplay());
+        self::retryFailed();
         self::drain();
         self::assertEquals(new ShopState(['confirmed'], ['accepted'], ['TASSE' => 3], messages: 0), $this->state());
     }
@@ -203,6 +203,43 @@ final class FailureTest extends KernelTestCase
         self::assertEquals($before, $this->state());
         // Le même message, seul, attend sa nouvelle tentative.
         self::assertEquals($messages, self::queued());
+    }
+
+    /** Le premier essai, puis les cinq nouvelles tentatives. */
+    private static function exhaustRetries(): void
+    {
+        for ($try = 0; $try <= 5; ++$try) {
+            self::drainRetries();
+        }
+    }
+
+    private static function retryFailed(): void
+    {
+        $retry = new CommandTester(new Application(self::$kernel ?? self::bootKernel())->find('messenger:failed:retry'));
+
+        self::assertSame(0, $retry->execute(['--force' => true]), $retry->getDisplay());
+    }
+
+    /**
+     * @param list<object> $messages
+     */
+    private function assertSetAside(array $messages, ShopState $before): void
+    {
+        self::assertSame([], self::queued());
+        $failed = self::queued('failed');
+        self::assertCount(\count($messages), $failed);
+        foreach ($messages as $message) {
+            self::assertContainsEquals($message, $failed);
+        }
+        self::assertEquals(new ShopState($before->orders, $before->reservations, $before->stock, messages: \count($messages)), $this->state());
+    }
+
+    /**
+     * @return list<int>
+     */
+    private function failedIds(): array
+    {
+        return self::getContainer()->get(Connection::class)->fetchFirstColumn("SELECT id FROM messenger_messages WHERE queue_name = 'failed'");
     }
 
     private function state(): ShopState
