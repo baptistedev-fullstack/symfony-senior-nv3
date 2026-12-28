@@ -10,7 +10,7 @@ use PHPUnit\Framework\TestCase;
  */
 final class AggregateShapeTest extends TestCase
 {
-    private const AGGREGATES = ['App\Catalog\Domain\Product', 'App\Cart\Domain\Cart', 'App\Cart\Domain\PromoCode', 'App\Cart\Domain\ThreeForTwo'];
+    private const AGGREGATES = ['App\Catalog\Domain\Product', 'App\Cart\Domain\Cart', 'App\Cart\Domain\PromoCode', 'App\Cart\Domain\ThreeForTwo', 'App\Ordering\Domain\Order', 'App\Stock\Domain\StockItem', 'App\Stock\Domain\Reservation'];
 
     public function testDomainClassesCannotBeForged(): void
     {

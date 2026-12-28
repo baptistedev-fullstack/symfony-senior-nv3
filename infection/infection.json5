@@ -1,6 +1,6 @@
 // Les chemins partent de ce dossier. Le métier et les cas d'usage, avec tous leurs tests.
 {
-    source: { directories: ["../src/Shared", "../src/Catalog/Domain", "../src/Cart/Domain"] },
+    source: { directories: ["../src/Shared", "../src/Catalog/Domain", "../src/Cart/Domain", "../src/Ordering/Domain", "../src/Stock/Domain"] },
     phpUnit: { configDir: "." },
     mutators: { "@default": true },
     logs: { text: "infection.log" },

@@ -1,6 +1,6 @@
 // Les chemins partent de ce dossier. Le métier seul : ses propres tests doivent suffire à tuer les mutants.
 {
-    source: { directories: ["../src/Shared", "../src/Catalog/Domain", "../src/Cart/Domain"] },
+    source: { directories: ["../src/Shared", "../src/Catalog/Domain", "../src/Cart/Domain", "../src/Ordering/Domain", "../src/Stock/Domain"] },
     phpUnit: { configDir: "." },
     testFrameworkOptions: "--testsuite=domaine",
     mutators: { "@default": true },
