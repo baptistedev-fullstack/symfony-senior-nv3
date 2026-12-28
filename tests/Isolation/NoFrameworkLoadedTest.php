@@ -13,9 +13,11 @@ final class NoFrameworkLoadedTest extends TestCase
     public function testTheCoreLoadsNeitherSymfonyNorDoctrine(): void
     {
         // Charge tout le métier, pour que le résultat ne dépende pas des tests déjà passés.
+        $shared = SourceClasses::under('Shared');
         $domain = SourceClasses::under('*/Domain');
-        $classes = [...SourceClasses::under('Shared'), ...$domain, ...SourceClasses::under('*/Application')];
+        $classes = [...$shared, ...$domain, ...SourceClasses::under('*/Application')];
         // Sans elles, le test réussirait sans rien avoir chargé.
+        self::assertNotEmpty($shared);
         self::assertNotEmpty($domain);
         foreach (array_keys($classes) as $class) {
             self::assertTrue(class_exists($class) || interface_exists($class) || enum_exists($class), $class);

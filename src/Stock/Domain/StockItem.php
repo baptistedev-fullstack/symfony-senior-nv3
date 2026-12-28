@@ -16,6 +16,9 @@ final class StockItem
         public readonly string $ref,
         private int $available,
     ) {
+        if ('' === $ref) {
+            throw new \InvalidArgumentException('Un article en stock a une référence.');
+        }
         if ($available < 0) {
             throw new \InvalidArgumentException('Un stock n\'est jamais négatif.');
         }

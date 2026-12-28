@@ -131,4 +131,12 @@ final class StockItemTest extends TestCase
         $this->expectException(\InvalidArgumentException::class);
         StockItem::restore('TASSE', -1);
     }
+
+    #[TestWith(['open'])]
+    #[TestWith(['restore'])]
+    public function testAnItemWithoutReferenceIsRefused(string $factory): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        StockItem::$factory('', 1);
+    }
 }
