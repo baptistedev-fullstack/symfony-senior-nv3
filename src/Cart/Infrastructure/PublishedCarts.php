@@ -6,7 +6,6 @@ use App\Cart\Application\ViewCart;
 use App\Cart\Contract\QuotedCart;
 use App\Cart\Contract\QuotedCarts;
 use App\Cart\Contract\QuotedLine;
-use App\Cart\Domain\DiscountKind;
 use App\Cart\Domain\QuoteLine;
 
 final readonly class PublishedCarts implements QuotedCarts
@@ -27,11 +26,7 @@ final readonly class PublishedCarts implements QuotedCarts
             $cartId,
             $quote->cartVersion,
             array_map(static fn (QuoteLine $line): QuotedLine => new QuotedLine($line->ref, $line->name, $line->unitPrice->cents, $line->quantity), $quote->lines),
-            match ($quote->discount?->kind) {
-                null => null,
-                DiscountKind::Code => "Code de réduction {$quote->code}",
-                DiscountKind::ThreeForTwo => 'Offre « 3 pour 2 »',
-            },
+            DiscountLabel::of($quote),
             $quote->discount->amount->cents ?? 0,
             $quote->total->cents,
         );

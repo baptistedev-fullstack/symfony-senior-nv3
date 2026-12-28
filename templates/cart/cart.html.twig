@@ -40,7 +40,7 @@
         </ul>
 
         {% if quote.discount %}
-            <p class="sum"><span>{{ quote.discount.kind.name == 'Code' ? 'Code de réduction ' ~ quote.code : 'Offre « 3 pour 2 »' }}</span> <span>-{{ quote.discount.amount.cents|euros }}</span></p>
+            <p class="sum"><span>{{ quote|discount_label }}</span> <span>-{{ quote.discount.amount.cents|euros }}</span></p>
         {% endif %}
         <p class="sum total"><span>Total</span> <span>{{ quote.total.cents|euros }}</span></p>
 

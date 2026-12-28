@@ -107,6 +107,7 @@ Ce que chaque couche a le droit d'utiliser, dans [deptrac.yaml](../deptrac.yaml)
 | [Contract/QuotedLine.php](../src/Cart/Contract/QuotedLine.php) | Une de ses lignes |
 | [Infrastructure/CatalogOffers.php](../src/Cart/Infrastructure/CatalogOffers.php) | Traduit un produit publié en `Offer` |
 | [Infrastructure/PublishedCarts.php](../src/Cart/Infrastructure/PublishedCarts.php) | Répond au contrat |
+| [Infrastructure/DiscountLabel.php](../src/Cart/Infrastructure/DiscountLabel.php) | Le nom d'une remise, sur la page et sur la commande |
 | [Infrastructure/CartInstaller.php](../src/Cart/Infrastructure/CartInstaller.php) | L'offre et le code de départ |
 | [Infrastructure/CartRefusalMessages.php](../src/Cart/Infrastructure/CartRefusalMessages.php) | Le texte des refus du panier |
 | [Infrastructure/Console/AddPromotionCommand.php](../src/Cart/Infrastructure/Console/AddPromotionCommand.php) | `app:promotion:add` |
