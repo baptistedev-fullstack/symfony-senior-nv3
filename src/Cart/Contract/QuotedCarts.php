@@ -7,5 +7,6 @@ namespace App\Cart\Contract;
  */
 interface QuotedCarts
 {
+    /** La version et les lignes datent du même instant. */
     public function find(string $cartId): ?QuotedCart;
 }

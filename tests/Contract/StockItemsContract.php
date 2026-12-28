@@ -30,7 +30,7 @@ trait StockItemsContract
 
         $read = $this->transaction()->run(static fn () => $items->getForChange(['THEIERE', 'ABSENT', 'BOL', 'TASSE']));
 
-        // L'ordre des références est aussi celui des verrous.
+        // Ceci prouve l'ordre du résultat, pas celui des verrous : seule une course entre deux processus le peut.
         self::assertSame(['BOL', 'TASSE', 'THEIERE'], array_keys($read));
         self::assertEquals([StockItem::open('BOL', 0), StockItem::restore('TASSE', 1_000_003), StockItem::open('THEIERE', 2)], array_values($read));
     }

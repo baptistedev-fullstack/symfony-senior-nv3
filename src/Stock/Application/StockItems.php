@@ -7,7 +7,8 @@ use App\Stock\Domain\StockItem;
 interface StockItems
 {
     /**
-     * Verrouille les articles un par un dans l'ordre des références, pour éviter les interblocages.
+     * Verrouille les articles jusqu'à la fin de la transaction, et les rend à jour.
+     * Un par un, dans l'ordre des références, pour éviter les interblocages.
      *
      * @param list<string> $refs
      *

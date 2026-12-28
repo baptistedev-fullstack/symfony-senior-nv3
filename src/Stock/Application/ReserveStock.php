@@ -25,6 +25,7 @@ final readonly class ReserveStock
     {
         $this->transaction->run(function () use ($orderId, $wanted): void {
             // Les articles d'abord : un doublon traité en même temps attend ici, puis voit la réservation.
+            // Sans aucun article connu, rien n'attend : le second doublon est refusé à l'ajout, et sa reprise voit la réservation.
             $items = $this->items->getForChange(array_keys($wanted));
             if (null !== $this->reservations->find($orderId)) {
                 return;

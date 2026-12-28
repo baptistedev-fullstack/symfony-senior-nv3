@@ -47,6 +47,7 @@ final class PricingTest extends TestCase
         self::assertSame($kind, $quote->discount?->kind);
         self::assertSame(0 === $amount ? null : $amount, $quote->discount?->amount->cents);
         self::assertSame($total, $quote->total->cents);
+        self::assertSame(null === $percent ? null : 'BIENVENUE', $quote->code);
         self::assertSame($status, $quote->codeStatus);
         self::assertSame($codeDiscount, $quote->codeDiscount?->cents);
     }
@@ -161,7 +162,7 @@ final class PricingTest extends TestCase
     public function testADiscountNeverExceedsTheSubtotal(): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        new Quote(1, [], new Discount(DiscountKind::Code, Money::ofCents(1)), CodeStatus::Applied, null);
+        new Quote(1, [], new Discount(DiscountKind::Code, Money::ofCents(1)), 'BIENVENUE', CodeStatus::Applied, null);
     }
 
     /** @return array<string, Offer> */

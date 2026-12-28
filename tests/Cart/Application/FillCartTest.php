@@ -96,6 +96,7 @@ final class FillCartTest extends TestCase
 
         $quote = ($shop->viewCart)(Shop::CART);
         self::assertSame('BIENVENUE', $shop->carts->find(Shop::CART)?->code());
+        self::assertSame('BIENVENUE', $quote->code);
         self::assertSame(CodeStatus::Expired, $quote->codeStatus);
         self::assertSame(800, $quote->total->cents);
     }

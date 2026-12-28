@@ -15,12 +15,14 @@ final readonly class Quote
 
     /**
      * @param list<QuoteLine> $lines
+     * @param ?string         $code         le code gardé par le panier, même sans effet
      * @param ?Money          $codeDiscount ce que le code ferait gagner, retenu ou non
      */
     public function __construct(
         public int $cartVersion,
         public array $lines,
         public ?Discount $discount,
+        public ?string $code,
         public CodeStatus $codeStatus,
         public ?Money $codeDiscount,
     ) {

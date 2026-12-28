@@ -26,7 +26,7 @@ trait OrdersContract
 
     abstract private function transaction(): Transaction;
 
-    /** @return class-string<\Throwable> ce que lève l'adaptateur pour un identifiant en double */
+    /** @return class-string<\Throwable> ce que lève l'adaptateur pour un doublon, quel que soit le champ : rien ne reste en mémoire d'une transaction à l'autre */
     abstract private function duplicateError(): string;
 
     /** @return iterable<string, array{OrderStatus, ?AppliedDiscount, list<Shortage>}> */

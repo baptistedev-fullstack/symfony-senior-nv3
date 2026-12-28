@@ -7,13 +7,13 @@ use App\Catalog\Domain\Product;
 interface Products
 {
     /**
-     * @return list<Product> par nom
+     * @return list<Product> par nom, dans l'ordre du français
      */
     public function all(): array;
 
     public function find(string $ref): ?Product;
 
-    /** Verrouille le produit jusqu'à la fin de la transaction. */
+    /** Verrouille le produit jusqu'à la fin de la transaction, et le rend à jour. */
     public function getForChange(string $ref): ?Product;
 
     public function add(Product $product): void;

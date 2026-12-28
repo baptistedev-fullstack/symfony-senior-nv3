@@ -62,6 +62,26 @@ trait CartsContract
         self::assertSame(['THEIERE' => 4], $carts->find(self::FIRST)?->quantities());
     }
 
+    /** Les lignes ne changent pas de place à l'écran : l'ordre d'ajout, et un produit retiré puis remis passe en dernier. */
+    public function testLinesKeepTheOrderInWhichTheyWereAdded(): void
+    {
+        $carts = $this->carts();
+        $this->change($carts, self::FIRST, static function (Cart $cart): void {
+            $cart->add('THEIERE', Quantity::of(1));
+            $cart->add('BOL', Quantity::of(1));
+            $cart->add('TASSE', Quantity::of(1));
+        });
+        $this->change($carts, self::FIRST, static fn (Cart $cart) => $cart->change('THEIERE', Quantity::of(5)));
+        self::assertSame(['THEIERE' => 5, 'BOL' => 1, 'TASSE' => 1], $carts->find(self::FIRST)?->quantities());
+
+        $this->change($carts, self::FIRST, static function (Cart $cart): void {
+            $cart->remove('THEIERE');
+            $cart->add('THEIERE', Quantity::of(2));
+        });
+        self::assertSame(['BOL' => 1, 'TASSE' => 1, 'THEIERE' => 2], $carts->find(self::FIRST)->quantities());
+        self::assertSame(['BOL' => 1, 'TASSE' => 1, 'THEIERE' => 2], $this->transaction()->run(static fn () => $carts->getForChange(self::FIRST))->quantities());
+    }
+
     public function testAChangeIsKeptOnlyWhenSaved(): void
     {
         $carts = $this->carts();

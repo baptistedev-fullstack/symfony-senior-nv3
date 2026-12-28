@@ -17,7 +17,8 @@ final class InMemoryProducts implements Products
     public function all(): array
     {
         $products = array_map(self::copy(...), array_values($this->products));
-        usort($products, static fn (Product $a, Product $b): int => strcmp($a->name, $b->name));
+        $collator = new \Collator('fr');
+        usort($products, static fn (Product $a, Product $b): int => (int) $collator->compare($a->name, $b->name));
 
         return $products;
     }

@@ -45,6 +45,7 @@ final class Pricing
             $cart->version(),
             $lines,
             0 === $gain->cents ? null : new Discount($kind, $gain),
+            $cart->code(),
             $status,
             0 === $codeGain->cents ? null : $codeGain,
         );

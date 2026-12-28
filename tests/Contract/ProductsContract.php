@@ -40,13 +40,14 @@ trait ProductsContract
         self::assertSame([], $products->all());
     }
 
+    /** Dans l'ordre du français : « É » se range avec « E », pas après « Z ». */
     public function testProductsAreListedByName(): void
     {
         $products = $this->products();
-        $added = [self::product('A1', 'Verre'), self::product('B1', 'Assiette'), self::product('C1', 'Bol')];
+        $added = [self::product('A1', 'Verre'), self::product('B1', 'Étagère'), self::product('C1', 'assiette'), self::product('D1', 'Bol')];
         $this->transaction()->run(static fn () => array_map($products->add(...), $added));
 
-        self::assertEquals([$added[1], $added[2], $added[0]], $products->all());
+        self::assertEquals([$added[2], $added[3], $added[1], $added[0]], $products->all());
     }
 
     public function testAChangeIsKeptOnlyWhenSaved(): void
