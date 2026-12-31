@@ -165,8 +165,8 @@ final class DocsConsistencyTest extends KernelTestCase
             '/[\w.+-]+@[\w-]+\.\w+/' => 'une adresse e-mail',
             // Une commande à copier ne doit pas échouer une fois ce jour passé.
             '/--until=\d+/' => 'une date qui passera',
-            // Senior-Nv4 n'existe pas encore : son nom, sans lien.
-            '~github\.com/[\w-]+/symfony-senior-nv4~' => 'un lien mort',
+            // Senior-Nv5 n'existe pas encore : son nom, sans lien.
+            '~github\.com/[\w-]+/symfony-senior-nv5~' => 'un lien mort',
         ];
 
         $found = [];

@@ -260,7 +260,7 @@ L'offre « 3 pour 2 » porte sur les théières et les tasses. Le code `BIENVENU
 ## Navigation dans le parcours
 
 - Niveau précédent : [symfony-senior-nv2](https://github.com/baptistedev-fullstack/symfony-senior-nv2), un suivi de dépenses en CQRS.
-- Niveau suivant : `symfony-senior-nv4` (à venir).
+- Niveau suivant : [symfony-senior-nv4](https://github.com/baptistedev-fullstack/symfony-senior-nv4), une boutique en microservices.
 
 ## Licence
 
