@@ -35,6 +35,8 @@ Une **empreinte** (*digest*, `sha256:…`) désigne une image précise, pour tou
 
 L'envers de l'épinglage : une correction de sécurité n'arrive pas seule. Il faut changer l'empreinte à la main, puis relancer les vérifications.
 
+**Une exception : `linux-libc-dev`.** Ce paquet de l'image de base est monté à chaque construction, sans version figée ([docker.md](docker.md#limage)).
+
 Les actions de la CI sont épinglées de la même façon, par l'empreinte de leur commit : `actions/checkout` v7.0.1, `actions/upload-artifact` v7.0.2, `actions/download-artifact` v8.0.2.
 
 ## Ce qui est nouveau, et ce qui ne l'est pas

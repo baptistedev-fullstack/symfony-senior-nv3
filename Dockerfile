@@ -46,6 +46,12 @@ RUN touch .env \
 
 FROM base AS production
 
+# En-têtes du noyau, venus de l'image de base : Debian en a corrigé les failles après sa construction. À retirer quand une
+# base plus récente les contient.
+RUN apt-get update \
+    && apt-get install --yes --no-install-recommends --only-upgrade linux-libc-dev \
+    && rm -rf /var/lib/apt/lists/*
+
 # Le droit d'écouter sous le port 1024 est inutile ici, et un binaire qui le porte refuse de démarrer sans capacité.
 RUN setcap -r /usr/local/bin/frankenphp \
     && useradd --uid 10001 --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin app \
