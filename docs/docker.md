@@ -28,6 +28,8 @@ Sans option, `docker build` construit la dernière : `production`. Elle pèse en
 
 **Aucun secret n'est copié dans l'image.** Ils arrivent au démarrage, par les variables. Le cache est préparé avec des valeurs factices et reconnaissables. [verifier-image.sh](../tests/verifier-image.sh) prouve qu'il n'en reste aucune.
 
+**Un paquet du système n'a pas de version figée.** L'image de base contient `linux-libc-dev`, des fichiers du noyau Linux pour la compilation. Des failles y ont été corrigées après sa construction. L'étape `production` installe donc la dernière version de ce paquet, celle du jour de la construction. La ligne sera à retirer quand une image de base plus récente contiendra la correction.
+
 ## La production
 
 Quatre services, dans l'ordre où ils démarrent :
