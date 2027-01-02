@@ -246,7 +246,8 @@ for adresse in "/commande/$premiere" "$encodee" /panier; do
 done
 demander /sante/vivant
 verifier 'base arrêtée : /sante/vivant' 200 "$statut"
-! dc exec -T worker php bin/console messenger:stats async > "$dossier/sante" 2>&1 || echec 'base arrêtée : le contrôle du worker réussit'
+# Dans un conteneur à part : le worker s'arrête sans sa base, et « exec » serait tué avec lui, sans rien afficher.
+! dc run --rm --no-deps -T worker php bin/console messenger:stats async > "$dossier/sante" 2>&1 || echec 'base arrêtée : le contrôle du worker réussit'
 contient 'base arrêtée : le contrôle de santé du worker échoue' 'SQLSTATE' "$(cat "$dossier/sante")"
 
 dc logs --no-color >> "$dossier/journaux"
