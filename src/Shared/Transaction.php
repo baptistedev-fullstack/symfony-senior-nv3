@@ -7,6 +7,7 @@ namespace App\Shared;
  *
  * Dans une autre transaction, une exception n'annule que cette part. Si l'extérieure continue après ce refus, elle doit
  * recharger ses entités : celles d'avant ne sont plus suivies, et leurs changements ne seraient pas enregistrés.
+ * Mais si le travail a caché une erreur SQL, tout peut être annulé, avec une erreur.
  */
 interface Transaction
 {

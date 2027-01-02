@@ -180,6 +180,34 @@ final class DoctrineTransactionTest extends KernelTestCase
         self::assertSame('25P02', $error->getSQLState());
     }
 
+    /** Si l'imbriquée fermait la connexion, Doctrine en rouvrirait une, et cet ajout serait gardé seul. */
+    public function testNothingIsSavedAfterAHiddenSqlErrorThenAFailedInnerTransaction(): void
+    {
+        $connection = $this->realConnection();
+        $transaction = $this->transactionOn($connection);
+
+        try {
+            $transaction->run(function () use ($connection, $transaction): void {
+                $this->hideAnSqlError($connection);
+                try {
+                    $transaction->run(static fn () => null);
+                    self::fail('L’imbriquée devait échouer.');
+                } catch (DriverException) {
+                }
+                // Une vraie table : la temporaire n'existe pas dans une autre connexion.
+                $connection->executeStatement("INSERT INTO stock.stock_item (ref, available) VALUES ('BOL', 1)");
+            });
+            self::fail('L’extérieure devait échouer.');
+        } catch (DriverException|\LogicException $error) {
+            self::assertSame(['TASSE' => 5], $this->stock());
+            self::assertInstanceOf(DriverException::class, $error);
+            self::assertSame('25P02', $error->getSQLState());
+        } finally {
+            // Hors de la transaction de test, un ajout gardé par erreur resterait dans la base.
+            $connection->executeStatement("DELETE FROM stock.stock_item WHERE ref = 'BOL'");
+        }
+    }
+
     /** Le COMMIT ne finirait que la dernière ouverte. */
     public function testATransactionLeftOpenByTheWorkIsNotASuccess(): void
     {

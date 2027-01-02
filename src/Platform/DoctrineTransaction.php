@@ -69,6 +69,8 @@ final readonly class DoctrineTransaction implements Transaction
         } catch (DBALException) {
             // L'erreur du travail remonte, pas celle-ci. Seule l'extérieure ferme la connexion, ce qui annule tout : avant sa
             // fin, Doctrine en rouvrirait une, et la suite du travail serait gardée sans elle.
+            // Dans un handler, l'extérieure est celle de Messenger, qui ne ferme rien : le worker s'arrête alors sur une erreur, et
+            // Docker le relance.
             if (0 === $outerLevel) {
                 $connection->close();
             }
